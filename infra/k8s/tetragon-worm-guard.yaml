@@ -1,0 +1,56 @@
+###############################################################################
+# Tetragon WORM tamper guard (DECLARED, NOT APPLIED)
+#
+# Requires Cilium + Tetragon on a Kubernetes node with CAP_BPF. Nothing in
+# this repository deploys it, and the serverless runtime serving the dashboard
+# cannot load tracing policies at all.
+###############################################################################
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: worm-tamper-protection
+  labels:
+    app.kubernetes.io/part-of: omega-integrity-fabric
+spec:
+  kprobes:
+    - call: "sys_unlinkat"
+      syscall: true
+      args:
+        - index: 1
+          type: "string"
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: "Prefix"
+              values:
+                - "/mnt/worm-evidence/"
+          matchActions:
+            - action: Sigkill
+            - action: Post
+              url: "http://read-api.integrity.svc.cluster.local:8080/api/v1/alerts/worm-tamper"
+
+    - call: "sys_openat"
+      syscall: true
+      args:
+        - index: 1
+          type: "string"
+        - index: 2
+          type: "int"
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: "Prefix"
+              values:
+                - "/mnt/worm-evidence/"
+            # O_WRONLY | O_RDWR | O_TRUNC | O_APPEND
+            - index: 2
+              operator: "Mask"
+              values:
+                - "0x0401"
+                - "0x0402"
+                - "0x0200"
+                - "0x0800"
+          matchActions:
+            - action: Sigkill
+            - action: Post
+              url: "http://read-api.integrity.svc.cluster.local:8080/api/v1/alerts/worm-tamper"

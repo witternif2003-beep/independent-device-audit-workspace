@@ -1,0 +1,80 @@
+###############################################################################
+# Supply-chain pipeline (CI only — no image is published from this repo today)
+#
+# What actually runs: install, unit tests, static build, SBOM generation and a
+# provenance attestation. What does NOT run by default: cosign image signing,
+# because it needs COSIGN_PRIVATE_KEY and a registry namespace. The signing step
+# is gated behind a repository variable so a fork cannot silently publish.
+###############################################################################
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.x"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Unit tests (FEC, schema, chain, policy)
+        run: npm test
+
+      - name: Build static assets
+        run: npm run build
+
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.spdx.json
+
+  sign:
+    if: vars.ENABLE_IMAGE_SIGNING == 'true'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: sigstore/cosign-installer@v3
+
+      # IMAGE_DIGEST must be pinned by digest, never by tag.
+      - name: Sign operator-provided image digest
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          IMAGE_DIGEST: ${{ vars.IMAGE_DIGEST }}
+        run: |
+          test -n "$COSIGN_PRIVATE_KEY" || { echo "COSIGN_PRIVATE_KEY missing"; exit 1; }
+          test -n "$IMAGE_DIGEST" || { echo "IMAGE_DIGEST missing"; exit 1; }
+          cosign sign --yes --key env://COSIGN_PRIVATE_KEY "$IMAGE_DIGEST"

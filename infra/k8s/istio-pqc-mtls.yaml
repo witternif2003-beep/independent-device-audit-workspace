@@ -1,0 +1,51 @@
+###############################################################################
+# Service-mesh enforcement (DECLARED, NOT APPLIED)
+#
+# PeerAuthentication enforces STRICT mTLS, which is real and supported. The
+# post-quantum part is NOT declared here as if it worked: Envoy's ML-KEM support
+# is experimental and no field in this API guarantees it. The PQC key exchange
+# in this repository runs at the application layer (ML-KEM-768), where it is
+# verifiable, rather than being claimed at the mesh layer.
+###############################################################################
+apiVersion: security.istio.io/v1beta1
+kind: PeerAuthentication
+metadata:
+  name: pqc-mtls
+  namespace: integrity-system
+spec:
+  mtls:
+    mode: STRICT
+  portLevelMtls:
+    8080:
+      mode: STRICT
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: read-api-ingress-only
+  namespace: integrity-system
+spec:
+  selector:
+    matchLabels:
+      app: read-api
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - "cluster.local/ns/integrity-system/sa/stream-processor"
+    - to:
+        - operation:
+            paths: ["/stream/updates", "/api/snapshot", "/api/record", "/api/verify"]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: stream-processor
+  namespace: integrity-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: read-api
+  namespace: integrity-system
