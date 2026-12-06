@@ -8,23 +8,24 @@ const FRAGMENTS = path.join(PUBLIC, "src");
 const TARGET = path.join(ROOT, "dist");
 const SNAPSHOT = path.join(ROOT, "data", "kev-snapshot.json");
 
-// The document and the client are authored as ordered fragments so each view
-// can be reviewed on its own; the deployable bundle is their concatenation.
+// The document, the client and the live stylesheet are authored as ordered
+// fragments so each view can be reviewed on its own; the deployable bundle is
+// their concatenation.
 const BUNDLES = [
   {
     output: "index.html",
     head: path.join(PUBLIC, "index.html"),
-    parts: ["index-2.html", "index-2b.html", "index-3.html"],
+    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-3.html"],
   },
   {
     output: "app.js",
     head: null,
-    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js"],
+    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js"],
   },
   {
     output: "live.css",
     head: path.join(PUBLIC, "live.css"),
-    parts: ["live-2.css"],
+    parts: ["live-2.css", "live-3.css"],
   },
 ];
 
@@ -56,6 +57,20 @@ async function refreshCatalog() {
 }
 
 async function assemble({ output, head, parts }) {
+  const missing = [];
+  for (const name of parts) {
+    const exists = await stat(path.join(FRAGMENTS, name)).then(
+      () => true,
+      () => false,
+    );
+    if (!exists) missing.push(name);
+  }
+  // The repository carries the fragment set; a working tree that only holds the
+  // assembled bundle keeps it rather than writing a partial document.
+  if (missing.length) {
+    console.log(`Skipped ${output}: fragments missing (${missing.join(", ")}); keeping the checked-in file.`);
+    return;
+  }
   const chunks = [];
   if (head) chunks.push(await readFile(head, "utf8"));
   for (const name of parts) chunks.push(await readFile(path.join(FRAGMENTS, name), "utf8"));
