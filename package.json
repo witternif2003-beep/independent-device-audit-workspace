@@ -1,0 +1,10 @@
+{
+  "name": "independent-device-audit-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test && python3 -B test/test_transformer.py"
+  }
+}

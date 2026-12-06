@@ -1,0 +1,10 @@
+/data/
+/.env
+/.env.*
+!/.env.example
+/node_modules/
+.vercel/
+__pycache__/
+*.py[cod]
+*.tmp
+.DS_Store
