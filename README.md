@@ -29,7 +29,7 @@ The application has no user authentication, MFA, role-based access control, trus
 
 ## Deployment Gate
 
-The local server is a standalone Node HTTP process that writes to a local JSON file. That file is not durable on Vercel serverless functions, and the local import API is not authenticated. The `api/` adapter and `vercel.json` intentionally expose only a read-only preview: reports contain the empty scaffold, while imports and live event streams are rejected. The full import workflow remains local. A writable production deployment needs authenticated access, durable protected storage, backup/retention policy, and a serverless-compatible persistence layer. No existing Vercel project is configured or modified by this workspace.
+The local server is a standalone Node HTTP process that writes to a local JSON file. That file is not durable on Vercel serverless functions, and the local import API is not authenticated. `npm run build` uses Vite to produce static assets for a separate read-only Vercel adapter: reports contain the empty scaffold, while imports and live event streams are rejected. The full import workflow remains local. A writable production deployment needs authenticated access, durable protected storage, backup/retention policy, and a serverless-compatible persistence layer.
 
 ## Import Contract
 

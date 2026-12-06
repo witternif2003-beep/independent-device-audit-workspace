@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "build": "node scripts/verify-static.mjs",
+    "build": "node scripts/build-vercel.mjs",
     "test": "node --test && python3 -B test/test_transformer.py"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
   }
 }
