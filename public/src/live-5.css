@@ -1,0 +1,75 @@
+/* Industry-standards forensic suite and the international post panel. */
+
+.dossier-forensic h4,
+.dossier-forensic h5 { margin: 18px 0 6px; }
+
+.dossier-table-wrap {
+  margin: 8px 0 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  background: #fdfefb;
+}
+.dossier-table {
+  width: 100%;
+  min-width: 660px;
+  border-collapse: collapse;
+  font-size: 9px;
+  line-height: 1.5;
+}
+.dossier-table th {
+  padding: 6px 8px;
+  border-bottom: 1px solid #dfe8d1;
+  background: #f3f6ec;
+  color: #56663c;
+  font: 8px var(--mono);
+  letter-spacing: .06em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.dossier-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef2e7;
+  color: #4c5a52;
+  vertical-align: top;
+}
+.dossier-table tbody tr:last-child td { border-bottom: 0; }
+.dossier-table tbody tr:nth-child(even) { background: #fbfcf8; }
+
+.dossier-sample {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid #dfe8d1;
+  background: #f7faef;
+}
+.dossier-sample .kv-grid { margin-top: 0; }
+
+.dossier-banner.is-forensic { margin-top: 18px; }
+
+.dossier-baseline {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid #e6dcbd;
+  background: #fbf8ec;
+}
+.dossier-baseline strong {
+  display: block;
+  color: #7c6423;
+  font: 9px var(--mono);
+  letter-spacing: .06em;
+}
+.dossier-baseline p { margin: 8px 0 0; color: #6d5a3f; font-size: 9px; line-height: 1.6; }
+.dossier-baseline-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+.dossier-baseline-cols .mono-label { color: #8a7433; }
+.dossier-baseline-cols .dossier-list { color: #6d5a3f; }
+
+.intl-panel .dossier-index { max-height: 196px; }
+
+@media (max-width: 720px) {
+  .dossier-table { min-width: 560px; }
+}

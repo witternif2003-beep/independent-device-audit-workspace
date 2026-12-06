@@ -89,10 +89,40 @@
               <div><div class="eyebrow">05 / DOSSIER</div><h2>One dossier per node</h2></div>
               <span class="panel-period" id="dossier-period">SELECT A NODE</span>
             </div>
-            <p class="live-monitor-note">All 56 nodes carry a dossier in the supplied addendum format: header block, audit parameters, electrical engineering deep dive, counterintelligence impact and remediation directives. The live gate block is measured on this tick; every material, signal, intercept and directive line is declared exercise content and is labelled as such.</p>
+            <p class="live-monitor-note">All 56 nodes carry a dossier in the supplied addendum format, extended with an industry-standards forensic suite: addendum header, audit parameters, electrical engineering deep dive, 12-stage forensic workflow, declared measurement set with tolerances and expanded uncertainty, standards and control baseline, chain of custody, counterintelligence impact and remediation directives. The live gate block is measured on this tick; every material, signal, measurement, custody and directive line is declared exercise content and is labelled as such.</p>
             <div class="dossier-index" id="dossier-index"><div class="chain-empty">Loading the addendum index&hellip;</div></div>
+            <div class="dossier-share" id="dossier-share" hidden>
+              <label class="mono-label" for="dossier-permalink">DOSSIER PERMALINK</label>
+              <div class="dossier-share-row">
+                <input id="dossier-permalink" type="text" readonly spellcheck="false" aria-label="Permalink for the selected dossier">
+                <button class="text-action" type="button" id="dossier-copy">Copy link</button>
+                <button class="text-action" type="button" id="dossier-export">Export JSON</button>
+              </div>
+              <p class="dossier-share-note">The link reopens this office and re-measures it on arrival. The export writes the dossier as shown: <code>live</code>, <code>declared</code> and <code>forensic</code> stay separate objects in the file.</p>
+              <span class="dossier-share-status" id="dossier-share-status" role="status"></span>
+            </div>
             <div id="mesh-dossier"><div class="chain-empty">Select any node above, or a row in the addendum index, to open its dossier.</div></div>
           </section>
 
-          <div class="disclaimer-strip"><strong>NOT AN FBI SYSTEM</strong><span>This page is an independent monitor with no connection to the Bureau. Office names come from the public field-office directory and are used only as node labels; every per-office profile is a declared synthetic exercise profile.</span></div>
+          <section class="panel dossier-panel intl-panel" id="intl-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">06 / INTERNATIONAL</div><h2>Legat dossiers</h2></div>
+              <span class="panel-period" id="intl-period">SELECT A POST</span>
+            </div>
+            <p class="live-monitor-note">Every legal attaché post in the public FBI directory carries the same dossier format as a domestic node: addendum header, audit parameters, engineering deep dive, industry-standards forensic suite, impact and directives. Post names are public labels used only as node labels; the per-post profile is a declared synthetic exercise profile, and the live gate is measured on this tick like any domestic node.</p>
+            <div class="dossier-index" id="intl-index"><div class="chain-empty">Loading the legat index&hellip;</div></div>
+            <div class="dossier-share" id="intl-share" hidden>
+              <label class="mono-label" for="intl-permalink">POST PERMALINK</label>
+              <div class="dossier-share-row">
+                <input id="intl-permalink" type="text" readonly spellcheck="false" aria-label="Permalink for the selected post dossier">
+                <button class="text-action" type="button" id="intl-copy">Copy link</button>
+                <button class="text-action" type="button" id="intl-export">Export JSON</button>
+              </div>
+              <p class="dossier-share-note">The link reopens this post and re-measures it on arrival. The export keeps <code>live</code>, <code>declared</code> and <code>forensic</code> as separate objects.</p>
+              <span class="dossier-share-status" id="intl-share-status" role="status"></span>
+            </div>
+            <div id="intl-dossier"><div class="chain-empty">Select a post above to open its dossier.</div></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>NOT AN FBI SYSTEM</strong><span>This page is an independent monitor with no connection to the Bureau. Office and post names come from the public directories and are used only as node labels; every per-node profile and every forensic line is a declared synthetic exercise profile. The control baseline is an exercise baseline over public standards: it is not an NSA/CNSA standard, cites none, and claims no accreditation.</span></div>
         </section>
