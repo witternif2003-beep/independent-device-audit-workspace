@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "build": "node scripts/verify-static.mjs",
     "test": "node --test && python3 -B test/test_transformer.py"
   }
 }
