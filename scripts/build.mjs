@@ -1,0 +1,72 @@
+import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const PUBLIC = path.join(ROOT, "public");
+const FRAGMENTS = path.join(PUBLIC, "src");
+const TARGET = path.join(ROOT, "dist");
+const SNAPSHOT = path.join(ROOT, "data", "kev-snapshot.json");
+
+// The document and the client are authored as ordered fragments so each view
+// can be reviewed on its own; the deployable bundle is their concatenation.
+const BUNDLES = [
+  {
+    output: "index.html",
+    head: path.join(PUBLIC, "index.html"),
+    parts: ["index-2.html", "index-2b.html", "index-3.html"],
+  },
+  {
+    output: "app.js",
+    head: null,
+    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js"],
+  },
+  {
+    output: "live.css",
+    head: path.join(PUBLIC, "live.css"),
+    parts: ["live-2.css"],
+  },
+];
+
+// Refresh the authority catalog at build time so the deployed bundle carries a
+// current CISA KEV snapshot. `lib/omega/kev.mjs` imports this file statically,
+// so it must exist before the functions are bundled — a committed seed
+// guarantees that even when the feed is unreachable.
+async function refreshCatalog() {
+  const exists = await stat(SNAPSHOT).then(
+    () => true,
+    () => false,
+  );
+  try {
+    const { execFile } = await import("node:child_process");
+    await new Promise((resolve, reject) => {
+      const child = execFile(
+        process.execPath,
+        [path.join(ROOT, "scripts", "refresh-catalog.mjs")],
+        { timeout: 30000 },
+        (error, stdout) => (error ? reject(error) : resolve(stdout)),
+      );
+      child.stdout?.pipe(process.stdout);
+    });
+  } catch (error) {
+    const detail = String(error?.message ?? error);
+    if (!exists) throw new Error(`Catalog refresh failed and no seed is committed: ${detail}`);
+    console.warn(`Catalog refresh skipped, keeping the committed seed (${detail}).`);
+  }
+}
+
+async function assemble({ output, head, parts }) {
+  const chunks = [];
+  if (head) chunks.push(await readFile(head, "utf8"));
+  for (const name of parts) chunks.push(await readFile(path.join(FRAGMENTS, name), "utf8"));
+  await writeFile(path.join(TARGET, output), chunks.join(""));
+  console.log(`Assembled ${output} from ${parts.length} fragment(s)${head ? " plus its head" : ""}.`);
+}
+
+await refreshCatalog();
+await rm(TARGET, { recursive: true, force: true });
+await mkdir(TARGET, { recursive: true });
+await cp(PUBLIC, TARGET, { recursive: true });
+for (const bundle of BUNDLES) await assemble(bundle);
+await rm(path.join(TARGET, "src"), { recursive: true, force: true });
+console.log(`Built the deployable bundle in dist/ (${new Date().toISOString()}).`);
