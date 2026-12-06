@@ -48,6 +48,7 @@ async function loadMesh(attempt = 0) {
   meshInFlight = true;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
+  let payload = null;
   try {
     const response = await fetch("/api/offices", {
       headers: { accept: "application/json" },
@@ -55,13 +56,7 @@ async function loadMesh(attempt = 0) {
       signal: controller.signal,
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const payload = await response.json();
-    state.mesh.full = new Map((payload.nodes ?? []).map((node) => [node.office_id, node]));
-    applyMeshTick({ ...payload, nodes: (payload.nodes ?? []).map(compactRow) });
-    if (meshFailures) {
-      meshFailures = 0;
-      toast("Mesh link restored", "ok");
-    }
+    payload = await response.json();
   } catch (error) {
     meshFailures += 1;
     if (attempt < 2) {
@@ -76,6 +71,21 @@ async function loadMesh(attempt = 0) {
   } finally {
     clearTimeout(timer);
     meshInFlight = false;
+  }
+  if (!payload) return;
+  state.mesh.full = new Map((payload.nodes ?? []).map((node) => [node.office_id, node]));
+  /* The tick render is a separate failure from the link: reporting a render
+   * error as "mesh unavailable" hid the real fault, so it is caught apart and
+   * named on the tick label. */
+  try {
+    applyMeshTick({ ...payload, nodes: (payload.nodes ?? []).map(compactRow) });
+    if (meshFailures) {
+      meshFailures = 0;
+      toast("Mesh link restored", "ok");
+    }
+  } catch (error) {
+    meshPhase("TICK RENDER FAILED \u00b7 SEE CONSOLE");
+    console.error("[mesh] tick render failed", error);
   }
 }
 
