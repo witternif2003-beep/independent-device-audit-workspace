@@ -132,6 +132,30 @@ document.addEventListener("visibilitychange", () => {
  * needs the route label, the filter controls and the stream start. */
 VIEW_LABEL.field = "FIELD MESH";
 
+/* The document's sidebar ships four entries, so the field view — the one that
+ * carries the 56 dossiers and the legat posts — had no tab to open it. Put it
+ * back in the nav (with the sealed count) whenever the head omits it. */
+function ensureFieldTab() {
+  const nav = document.querySelector(".primary-nav");
+  if (!nav || nav.querySelector('[data-view="field"]')) return;
+  const method = nav.querySelector('[data-view="method"]');
+  const button = document.createElement("button");
+  button.className = "nav-item";
+  button.type = "button";
+  button.dataset.view = "field";
+  button.innerHTML =
+    '<span class="nav-index">04</span><span>Field mesh</span><span class="nav-count" id="nav-mesh-count">56</span>';
+  if (method) {
+    const index = method.querySelector(".nav-index");
+    if (index) index.textContent = "05";
+    nav.insertBefore(button, method);
+  } else {
+    nav.append(button);
+  }
+}
+
+ensureFieldTab();
+
 document.addEventListener("click", (event) => {
   const office = event.target.closest("[data-office]");
   if (office) {
