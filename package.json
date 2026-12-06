@@ -1,14 +1,20 @@
 {
-  "name": "independent-device-audit-workspace",
-  "version": "1.0.0",
+  "name": "integrity-desk-omega",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "start": "node server.mjs",
-    "build": "node scripts/build-vercel.mjs",
-    "test": "node --test && python3 -B test/test_transformer.py"
+  "description": "Omega Integrity Fabric — live authority evidence desk with FEC, PQC seals and a chain-sealed ledger.",
+  "engines": {
+    "node": ">=20"
   },
-  "devDependencies": {
-    "vite": "^6.0.0"
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@noble/hashes": "1.5.0",
+    "@noble/post-quantum": "0.2.1"
   }
 }
