@@ -6,6 +6,10 @@ This is not an FBI or NSA system, is not affiliated with any government agency, 
 
 No verifiable "NSA admin protocol industry standard" was identified. This app does not claim to implement one or to be a certified forensic or evidence system.
 
+## Target Monorepo Architecture
+
+A detailed architecture specification for a production Turborepo monorepo (`/integrity-system`) separating the read-only dashboard UI, Fastify ingress gateway, stream processor, and Gimbl admin control plane is documented in [docs/target-monorepo-architecture.md](docs/target-monorepo-architecture.md).
+
 ## Public-Source Boundary
 
 Public procurement notices and vendor case studies are not deployed-asset inventories. The official SAM.gov `Mobile Biometric Application RFI 01302025` is a Sources Sought notice describing requested Android/Windows biometric application capabilities, not an award or proof of deployed devices: <https://sam.gov/opp/fb8dd66f92b74f1ca59bafd1e18d4676/view>.
