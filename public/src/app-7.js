@@ -66,8 +66,23 @@ function startMesh() {
   }
 }
 
-/* The section and the nav button ship in index-2c.html, so the shell only
- * needs the route label, the filter controls and the stream start. */
+/* The head fragment predates the fifth view, so the nav entry and the section
+ * numbering are added once here; index-2c.html carries everything else. */
+const methodNav = document.querySelector('.nav-item[data-view="method"]');
+if (methodNav && !document.querySelector('.nav-item[data-view="field"]')) {
+  const nav = document.createElement("button");
+  nav.className = "nav-item";
+  nav.type = "button";
+  nav.dataset.view = "field";
+  nav.innerHTML =
+    '<span class="nav-index">04</span><span>Field mesh</span><span class="nav-count" id="nav-mesh-count">56</span>';
+  methodNav.before(nav);
+  const methodIndex = methodNav.querySelector(".nav-index");
+  if (methodIndex) methodIndex.textContent = "05";
+  const eyebrow = document.querySelector("#view-method .eyebrow");
+  if (eyebrow) eyebrow.innerHTML = eyebrow.innerHTML.replace("/ 04", "/ 05");
+}
+
 VIEW_LABEL.field = "FIELD MESH";
 
 document.addEventListener("click", (event) => {
