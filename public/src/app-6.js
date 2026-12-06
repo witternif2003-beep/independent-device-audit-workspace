@@ -51,19 +51,30 @@ function filteredMesh() {
     .sort((a, b) => a.office_id.localeCompare(b.office_id));
 }
 
+/* Optional chrome (the nav badge is absent on this shell) must never abort a
+ * tick: an unguarded write here threw at the end of renderMeshGrid, so the
+ * detail, dossier and permalink render that follow never ran. */
+function setText(id, value) {
+  const node = $(id);
+  if (node) node.textContent = value;
+}
+
 function renderMeshMetrics() {
   const rollup = state.mesh.rollup;
   if (!rollup) return;
-  $("mesh-sealed").textContent = rollup.sealed;
-  $("mesh-quarantined").textContent = rollup.quarantined;
-  $("mesh-mean").textContent = rollup.mean_score === null ? "\u2014" : rollup.mean_score;
-  $("mesh-exposure").textContent = rollup.declared_exposure;
-  $("mesh-count").textContent = `${filteredMesh().length} / ${rollup.offices}`;
-  $("nav-mesh-count").textContent = rollup.sealed;
+  setText("mesh-sealed", rollup.sealed);
+  setText("mesh-quarantined", rollup.quarantined);
+  setText("mesh-mean", rollup.mean_score === null ? "\u2014" : rollup.mean_score);
+  setText("mesh-exposure", rollup.declared_exposure);
+  setText("mesh-count", `${filteredMesh().length} / ${rollup.offices}`);
+  setText("nav-mesh-count", rollup.sealed);
   const transport = state.mesh.transport;
-  $("mesh-tick").textContent = transport
-    ? `SSE / ${Math.round(transport.tick_ms / 1000)}s TICK \u00b7 SEQ ${transport.seq}`
-    : "AWAITING STREAM";
+  setText(
+    "mesh-tick",
+    transport
+      ? `SSE / ${Math.round(transport.tick_ms / 1000)}s TICK \u00b7 SEQ ${transport.seq}`
+      : "AWAITING STREAM",
+  );
 }
 
 function renderMeshGrid() {
@@ -92,6 +103,7 @@ function renderMeshGrid() {
 function renderMeshRegions() {
   const regions = state.mesh.rollup?.regions ?? [];
   const target = $("mesh-regions");
+  if (!target) return;
   if (!regions.length) {
     target.innerHTML = `<div class="chain-empty">Awaiting the mesh stream\u2026</div>`;
     return;
@@ -107,7 +119,9 @@ function renderMeshRegions() {
 
 function renderMeshQuarantine() {
   const items = state.mesh.quarantine ?? [];
-  $("mesh-quarantine").innerHTML = items.length
+  const target = $("mesh-quarantine");
+  if (!target) return;
+  target.innerHTML = items.length
     ? items
         .map(
           (item) => `<div class="quarantine-item">
@@ -133,14 +147,16 @@ function renderMeshDetail() {
   const meta = state.mesh.meta.get(id);
   const node = full ?? meta;
   if (!node) return;
-  $("mesh-detail-period").textContent = `${id} \u00b7 SEQ ${node.seq}`;
+  const detail = $("mesh-detail");
+  if (!detail) return;
+  setText("mesh-detail-period", `${id} \u00b7 SEQ ${node.seq}`);
   if (!full) {
-    $("mesh-detail").innerHTML = `<div class="chain-empty">Loading the sealed packet for ${esc(id)}\u2026</div>`;
+    detail.innerHTML = `<div class="chain-empty">Loading the sealed packet for ${esc(id)}\u2026</div>`;
     loadMesh().then(renderMeshDetail);
     return;
   }
   const quarantined = full.state === "QUARANTINED";
-  $("mesh-detail").innerHTML = `
+  detail.innerHTML = `
     <div class="mesh-detail-title"><strong>${esc(full.station)}</strong><span class="badge ${quarantined ? "is-overdue" : "is-clear"}">${esc(full.state)}</span></div>
     <p class="mesh-detail-note">Exercise profile: ${esc(full.profile.join(" \u00b7 "))}. Declared platform families only \u2014 not an asset inventory.</p>
     <div class="mesh-detail-grid">
