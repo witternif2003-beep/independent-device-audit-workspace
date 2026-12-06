@@ -325,6 +325,26 @@ h1 em { color: #728536; font-family: var(--serif); font-weight: 400; letter-spac
 .confidence-bands { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
 .confidence-bands span { padding: 7px 8px; border: 1px solid #e4e9df; color: #75816f; font: 8px var(--mono); text-align: center; }
 .schema-download { margin-top: 10px; }
+.research-body { background: var(--paper); }
+.research-topbar { display: flex; align-items: center; justify-content: space-between; max-width: 1180px; height: 74px; padding: 0 28px; margin: 0 auto; border-bottom: 1px solid var(--line); }
+.research-brand { padding: 0; color: var(--ink); }
+.research-page { max-width: 1120px; padding: 36px 28px 55px; margin: 0 auto; }
+.research-page h1 { margin-bottom: 14px; }
+.research-panel { padding: 20px; margin-top: 14px; }
+.research-panel h2 { margin: 7px 0 12px; color: #263331; font-size: 18px; font-weight: 580; letter-spacing: -.03em; }
+.research-panel p { color: #78847d; font-size: 10px; line-height: 1.65; }
+.research-table-wrap { overflow-x: auto; }
+.research-table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; }
+.research-table th { padding: 10px; border-bottom: 1px solid #e7ece5; color: #87928a; font: 8px var(--mono); letter-spacing: .08em; }
+.research-table td { padding: 12px 10px; border-bottom: 1px solid #edf0eb; color: #69766d; font-size: 9px; line-height: 1.55; vertical-align: top; }
+.research-table td:first-child { color: #47554d; font-weight: 650; }
+.research-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.research-list { display: grid; gap: 10px; padding-left: 18px; margin: 0; color: #78847d; font-size: 9px; line-height: 1.6; }
+.research-list strong { color: #56634f; }
+.research-list a { color: #65773b; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+.research-caveat { padding: 12px; border-left: 2px solid #d0a05d; background: #fff9ef; }
+.research-caveat strong { color: #816b42; }
+.inline-export { display: flex; align-items: center; justify-items: end; gap: 8px; }
 
 .chain-panel { padding: 21px; }
 .chain-headline { display: flex; align-items: center; gap: 9px; margin-top: 18px; padding: 12px; border: 1px solid #e6ebe4; background: #fafbf9; }
@@ -493,6 +513,12 @@ h1 em { color: #728536; font-family: var(--serif); font-weight: 400; letter-spac
   .metric-detail summary { grid-template-columns: 42px minmax(0, 1fr) auto; padding: 9px; font-size: 8px; }
   .metric-detail-body { grid-template-columns: 1fr; }
   .toast { right: 12px; bottom: 12px; }
+  .research-topbar { height: 60px; padding: 0 15px; }
+  .research-topbar .brand { padding: 0; }
+  .research-topbar .button { min-height: 30px; padding: 0 8px; font-size: 8px; }
+  .research-page { padding: 28px 15px 36px; }
+  .research-grid { grid-template-columns: 1fr; }
+  .research-panel { padding: 15px 13px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

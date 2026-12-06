@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101719">
+    <meta name="description" content="Source hierarchy, completeness rules, and profile-based evidence workflow.">
+    <title>Research Protocol | Integrity Desk</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body class="research-body">
+    <header class="research-topbar">
+      <a class="brand research-brand" href="/" aria-label="Return to Integrity Desk">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-copy"><strong>INTEGRITY</strong><small>DEVICE AUDIT DESK</small></span>
+      </a>
+      <a class="button button-outline button-small" href="/">Back to dashboard <span>&lt;</span></a>
+    </header>
+
+    <main class="research-page">
+      <div class="eyebrow"><span class="eyebrow-rule"></span> SOURCE RESEARCH / DATA GOVERNANCE</div>
+      <h1>Evidence first.<br><em>No inferred inventory.</em></h1>
+      <p class="heading-note">A protocol-specific workflow for authorized exports. This document is an independent application guide, not a government directive, intelligence standard, or global prompt instruction.</p>
+
+      <div class="deployment-notice"><strong>MISSING DATA STAYS MISSING</strong><span>No public-source claims or narrative addenda are loaded into the device register. Unknown, unsupported, or unauthorized values remain explicitly marked rather than omitted or guessed.</span></div>
+
+      <section class="panel research-panel">
+        <div class="eyebrow">01 / EVIDENCE HIERARCHY</div>
+        <h2>Use the source that owns the fact</h2>
+        <div class="research-table-wrap"><table class="research-table">
+          <thead><tr><th>DATA TYPE</th><th>ACCEPTED SOURCE</th><th>LIMIT</th></tr></thead>
+          <tbody>
+            <tr><td>Device identity / deployment</td><td>Authorized asset-owner inventory or CMDB export</td><td>Public awards do not establish current possession or office placement.</td></tr>
+            <tr><td>Firmware / boot / TEE</td><td>Signed OEM manifest and platform attestation artifacts</td><td>Record algorithm, age, verification result, and source hash.</td></tr>
+            <tr><td>EE measurements</td><td>Calibrated lab instrument exports and chain-of-custody artifacts</td><td>Require units, test setup, conditions, uncertainty, timestamp, and evidence hash.</td></tr>
+            <tr><td>Acceptance limits</td><td>Exact OEM document or applicable IEC / IEEE / MIL-STD / CISPR-FCC / NIST-FIPS publication</td><td>Require identifier, revision, clause, unit, and device-specific applicability.</td></tr>
+            <tr><td>Procurement context</td><td>SAM.gov / USAspending award or delivery record</td><td>Distinguish RFI, IDIQ, task order, award, and delivery; do not infer deployed inventory.</td></tr>
+            <tr><td>Incident narrative</td><td>Investigative lead pending evidence</td><td>Not accepted as device telemetry, compromise evidence, or a measured finding.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <div class="research-grid">
+        <section class="panel research-panel">
+          <div class="eyebrow">02 / FIELD PROVENANCE</div>
+          <h2>Required traceability</h2>
+          <ul class="research-list">
+            <li><strong>Identity:</strong> asset owner export, device and asset IDs, site, hardware class, model, and hashed serial.</li>
+            <li><strong>Trust:</strong> firmware hash, secure-boot result, TEE state/age, algorithm, and signed source evidence.</li>
+            <li><strong>Measurements:</strong> per-point reading, units, threshold, uncertainty, method, calibration record, time, and artifact hash.</li>
+            <li><strong>Protocol:</strong> exact standards profile ID/version, hardware-class match, source references, and profile digest.</li>
+            <li><strong>Procurement:</strong> contract ID and awardee may enrich an authorized record; they do not prove delivery or deployment alone.</li>
+          </ul>
+        </section>
+        <section class="panel research-panel">
+          <div class="eyebrow">03 / PROFILE-DRIVEN SCORING</div>
+          <h2>Specific limits, supplied explicitly</h2>
+          <p>Attach a JSON <code>standards_profile</code> for one exact hardware class. It must declare standard IDs and revisions, measurement paths, units, pass/marginal ranges, criticality, and weights for all 20 EE metrics.</p>
+          <p>The app applies the supplied ranges to the imported <code>measured</code> fields and records each comparison. Without a profile, it retains source statuses. It does not scrape, infer, or fabricate universal OEM/IEC/IEEE limits.</p>
+          <a class="text-action" href="/standards-profile.schema.json" download>Download profile schema <b>&gt;</b></a>
+        </section>
+      </div>
+
+      <section class="panel research-panel">
+        <div class="eyebrow">04 / PUBLIC SOURCE CLASSIFICATION</div>
+        <h2>Procurement is context, not inventory</h2>
+        <ul class="research-list">
+          <li><a href="https://sam.gov/opp/fb8dd66f92b74f1ca59bafd1e18d4676/view" rel="noreferrer">SAM.gov mobile biometric RFI</a> is a Sources Sought / market-research notice, not a deployment roster.</li>
+          <li><a href="https://www.paragonmicro.us/past-performance/" rel="noreferrer">Paragon Micro past-performance page</a> is vendor-authored delivery context, not a device-level model or serial inventory.</li>
+          <li><a href="https://govtribe.com/award/federal-vehicle/fbi-strategic-tactical-equipment-and-logistics-steal" rel="noreferrer">STEAL IDIQ listing</a> is a contract-vehicle reference; a ceiling or awardee does not prove an item was delivered to a named office.</li>
+        </ul>
+        <p class="research-caveat"><strong>Data completeness rule:</strong> retain all 56 user-supplied office labels. Use NO DATA, UNKNOWN, NOT APPLICABLE, or PENDING REVIEW with a reason. Never turn missing data into a pass, zero, presumed deployment, or compromise claim.</p>
+      </section>
+
+      <div class="disclaimer-strip"><strong>DEPLOYMENT MODE</strong><span>The Vercel preview is read-only and contains no device findings. The local import engine is a prototype without authentication or durable managed storage.</span></div>
+    </main>
+  </body>
+</html>

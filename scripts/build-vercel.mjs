@@ -13,7 +13,13 @@ await build({
   logLevel: "info",
   build: {
     outDir: OUTPUT,
-    emptyOutDir: true
+    emptyOutDir: true,
+    rollupOptions: {
+      input: [
+        path.join(ROOT, "public", "index.html"),
+        path.join(ROOT, "public", "research-plan.html")
+      ]
+    }
   }
 });
 
