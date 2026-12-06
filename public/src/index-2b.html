@@ -1,0 +1,15 @@
+
+          <section class="panel">
+            <div class="panel-heading"><div><div class="eyebrow">04 / OMEGA CONTROL PLANE</div><h2>Authorise an action</h2></div><span class="panel-period">DUAL CONTROL</span></div>
+            <p class="mini-note">Every decision is appended to a hash-chained, ML-DSA-signed audit log. Sealed-path mutation is refused before it reaches storage.</p>
+            <div class="admin-actions" id="policy-actions"></div>
+            <div class="form-result" id="admin-result" role="status" aria-live="polite" hidden></div>
+          </section>
+
+          <section class="panel chain-panel">
+            <div class="panel-heading"><div><div class="eyebrow">05 / AUDIT</div><h2>Signed control-plane log</h2></div><span class="panel-period">APPEND ONLY</span></div>
+            <div class="chain-list" id="audit-list"></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>KERNEL OBSERVABILITY NOT ATTACHED</strong><span>No eBPF sensor, Cilium, Tetragon or OTLP collector exists in this runtime. The capability table reports that rather than inventing counters.</span></div>
+        </section>
