@@ -4,11 +4,12 @@
 
 .dossier-share { margin: 0 0 14px; padding: 10px 12px; border: 1px solid #dfe8d1; background: #fbfcf8; }
 .dossier-share[hidden] { display: none; }
-/* The permalink is a full 62-character URL, so it takes its own row: a flex
- * row with the buttons clipped the tail ("#fi") and made a working link look
- * broken. */
+/* The permalink is a full 62-character URL. On a phone the panel is under
+ * 300 px, so it wraps over two lines instead of clipping the tail (which made
+ * a working link read as "#fi"). */
 .dossier-share-row { display: flex; margin-top: 6px; }
-.dossier-share-row input {
+.dossier-share-row input,
+.dossier-share-row textarea {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
@@ -16,10 +17,14 @@
   border: 1px solid #d5ddcb;
   background: #fff;
   color: #24302f;
-  font: 10px var(--mono);
-  text-overflow: ellipsis;
+  font: 10px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  resize: none;
 }
-.dossier-share-row input:focus { outline: 2px solid #8ea35c; outline-offset: 1px; }
+.dossier-share-row textarea { min-height: 40px; }
+.dossier-share-row input:focus,
+.dossier-share-row textarea:focus { outline: 2px solid #8ea35c; outline-offset: 1px; }
 .dossier-share-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 8px; }
 .dossier-share-actions .text-action { white-space: nowrap; }
 .dossier-share-note { margin: 8px 0 0; color: #79857c; font-size: 9px; line-height: 1.55; }
