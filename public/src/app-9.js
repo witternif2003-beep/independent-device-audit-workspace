@@ -28,7 +28,7 @@ function renderIntlIndex() {
   const target = $("intl-index");
   if (!payload || !target) return;
   const period = $("intl-period");
-  if (period && !state.intl.selected) period.textContent = `${payload.count} POSTS · SEQ ${payload.seq}`;
+  if (period && !state.intl.selected) period.textContent = `${payload.count} POSTS \u00b7 SEQ ${payload.seq}`;
   target.innerHTML = payload.offices
     .map((row) => {
       const selected = state.intl.selected === row.office_id;
@@ -37,7 +37,7 @@ function renderIntlIndex() {
         <span class="dir-office">${esc(row.office_id)}</span>
         <span class="dir-station">${esc(row.station)}</span>
         <span class="dir-vector"><code>${esc(row.vector_code)}</code> ${esc(row.vector_label)}</span>
-        <span class="dir-units">${esc(row.region)} · ${esc(row.audited_units)} declared</span>
+        <span class="dir-units">${esc(row.region)} \u00b7 ${esc(row.audited_units)} declared</span>
       </button>`;
     })
     .join("");
@@ -51,7 +51,7 @@ async function loadIntlDossier(id) {
     return;
   }
   const target = $("intl-dossier");
-  if (target) target.innerHTML = `<div class="chain-empty">Sealing the dossier for ${esc(id)}…</div>`;
+  if (target) target.innerHTML = `<div class="chain-empty">Sealing the dossier for ${esc(id)}\u2026</div>`;
   try {
     const response = await fetch(`/api/dossier?id=${encodeURIComponent(id)}`, { headers: { accept: "application/json" } });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -76,8 +76,8 @@ function renderIntlDossier() {
   if (!payload) return;
   setShareUi("intl", id);
   const period = $("intl-period");
-  if (period) period.textContent = `${payload.office_id} · SEQ ${payload.seq}`;
-  target.innerHTML = dossierHtml(payload);
+  if (period) period.textContent = `${payload.office_id} \u00b7 SEQ ${payload.seq}`;
+  paint(target, dossierHtml(payload));
 }
 
 function selectIntlPost(id) {

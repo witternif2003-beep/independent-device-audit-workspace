@@ -30,15 +30,52 @@ function applyMeshTick(payload) {
   renderMeshDetail();
 }
 
-async function loadMesh() {
+/* A single aborted request (phone asleep, Wi-Fi handover, a backgrounded tab
+ * resuming) used to surface as "Mesh unavailable: Load failed" and stay on
+ * screen. A failed poll is now retried twice before anything is shown,
+ * overlapping loads coalesce, and recovery clears the state quietly. */
+let meshInFlight = false;
+let meshFailures = 0;
+let meshStreamDropped = false;
+
+function meshPhase(text) {
+  const tick = $("mesh-tick");
+  if (tick) tick.textContent = text;
+}
+
+async function loadMesh(attempt = 0) {
+  if (meshInFlight) return;
+  meshInFlight = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch("/api/offices", { headers: { accept: "application/json" } });
+    const response = await fetch("/api/offices", {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const payload = await response.json();
     state.mesh.full = new Map((payload.nodes ?? []).map((node) => [node.office_id, node]));
     applyMeshTick({ ...payload, nodes: (payload.nodes ?? []).map(compactRow) });
+    if (meshFailures) {
+      meshFailures = 0;
+      toast("Mesh link restored", "ok");
+    }
   } catch (error) {
-    toast(`Mesh unavailable: ${error.message}`, "bad");
+    meshFailures += 1;
+    if (attempt < 2) {
+      meshPhase(`RECONNECTING \u00b7 ATTEMPT ${attempt + 2} OF 3`);
+      setTimeout(() => loadMesh(attempt + 1), 1000 * (attempt + 1));
+      return;
+    }
+    meshPhase("RECONNECTING \u00b7 WILL RETRY");
+    if (meshFailures === 3) {
+      toast("Mesh link interrupted. Retrying quietly; the last measured tick stays on screen.", "warn");
+    }
+  } finally {
+    clearTimeout(timer);
+    meshInFlight = false;
   }
 }
 
@@ -58,7 +95,10 @@ function startMesh() {
     source.addEventListener("error", () => {
       if (state.mesh.poll) return;
       source.close();
-      toast("Mesh stream dropped \u2014 polling instead", "warn");
+      if (!meshStreamDropped) {
+        meshStreamDropped = true;
+        toast("Live stream interrupted \u2014 polling instead", "warn");
+      }
       poll();
     });
   } catch {
@@ -66,23 +106,20 @@ function startMesh() {
   }
 }
 
-/* The head fragment predates the fifth view, so the nav entry and the section
- * numbering are added once here; index-2c.html carries everything else. */
-const methodNav = document.querySelector('.nav-item[data-view="method"]');
-if (methodNav && !document.querySelector('.nav-item[data-view="field"]')) {
-  const nav = document.createElement("button");
-  nav.className = "nav-item";
-  nav.type = "button";
-  nav.dataset.view = "field";
-  nav.innerHTML =
-    '<span class="nav-index">04</span><span>Field mesh</span><span class="nav-count" id="nav-mesh-count">56</span>';
-  methodNav.before(nav);
-  const methodIndex = methodNav.querySelector(".nav-index");
-  if (methodIndex) methodIndex.textContent = "05";
-  const eyebrow = document.querySelector("#view-method .eyebrow");
-  if (eyebrow) eyebrow.innerHTML = eyebrow.innerHTML.replace("/ 04", "/ 05");
-}
+/* Resuming a phone or reconnecting clears the failure count and refreshes at
+ * once, so the desk does not sit on a stale tick with a red banner. */
+window.addEventListener("online", () => {
+  if (!state.mesh.started) return;
+  meshFailures = 0;
+  loadMesh();
+});
 
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.mesh.started) loadMesh();
+});
+
+/* The section and the nav button ship in index-2c.html, so the shell only
+ * needs the route label, the filter controls and the stream start. */
 VIEW_LABEL.field = "FIELD MESH";
 
 document.addEventListener("click", (event) => {
