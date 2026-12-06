@@ -1,0 +1,173 @@
+/* ---------------------------------------------------------------- */
+/* Field mesh: 56 nodes (render layer)                               */
+/* ---------------------------------------------------------------- */
+
+state.mesh = state.mesh ?? {
+  meta: new Map(),
+  full: new Map(),
+  rollup: null,
+  transport: null,
+  quarantine: [],
+  selected: null,
+  started: false,
+  source: null,
+  poll: null,
+};
+
+const BAND_TONE = { GUARDED: "", WATCH: "is-watch", ELEVATED: "is-elevated", CRITICAL: "is-critical" };
+
+const compactRow = (node) => [
+  node.office_id,
+  node.station,
+  node.region,
+  node.state,
+  node.packet.cve_id,
+  node.disposition ? node.disposition.status : null,
+  node.score,
+  node.band,
+  node.disposition ? node.disposition.epss : null,
+  node.disposition ? node.disposition.declared_exposure : null,
+  node.checks.fec,
+  node.checks.signature,
+  node.packet.evidence_digest.slice(0, 12),
+  node.seq,
+];
+
+function meshNodes() {
+  return [...state.mesh.meta.values()];
+}
+
+function filteredMesh() {
+  const query = ($("mesh-search")?.value ?? "").trim().toLowerCase();
+  const region = $("mesh-region")?.value ?? "";
+  const nodeState = $("mesh-band")?.value ?? "";
+  return meshNodes()
+    .filter((node) => {
+      if (region && node.region !== region) return false;
+      if (nodeState && node.state !== nodeState) return false;
+      if (!query) return true;
+      return `${node.office_id} ${node.station} ${node.region} ${node.cve} ${node.status ?? ""}`.toLowerCase().includes(query);
+    })
+    .sort((a, b) => a.office_id.localeCompare(b.office_id));
+}
+
+function renderMeshMetrics() {
+  const rollup = state.mesh.rollup;
+  if (!rollup) return;
+  $("mesh-sealed").textContent = rollup.sealed;
+  $("mesh-quarantined").textContent = rollup.quarantined;
+  $("mesh-mean").textContent = rollup.mean_score === null ? "\u2014" : rollup.mean_score;
+  $("mesh-exposure").textContent = rollup.declared_exposure;
+  $("mesh-count").textContent = `${filteredMesh().length} / ${rollup.offices}`;
+  $("nav-mesh-count").textContent = rollup.sealed;
+  const transport = state.mesh.transport;
+  $("mesh-tick").textContent = transport
+    ? `SSE / ${Math.round(transport.tick_ms / 1000)}s TICK \u00b7 SEQ ${transport.seq}`
+    : "AWAITING STREAM";
+}
+
+function renderMeshGrid() {
+  const nodes = filteredMesh();
+  $("mesh-grid").innerHTML = nodes.length
+    ? nodes
+        .map((node) => {
+          const quarantined = node.state === "QUARANTINED";
+          const selected = state.mesh.selected === node.office_id;
+          const badge = quarantined
+            ? `<span class="badge is-overdue">QUARANTINED</span>`
+            : `<span class="badge ${STATUS_CLASS[node.status] ?? "is-quiet"}">${esc(node.status ?? "")}</span>`;
+          return `<button class="mesh-node${quarantined ? " is-q" : ""}${selected ? " is-selected" : ""}" type="button" data-office="${esc(node.office_id)}" aria-pressed="${selected}">
+            <span class="mesh-node-top"><span class="mesh-node-id">${esc(node.office_id)}</span><span class="mesh-node-score">${quarantined ? "\u2014" : esc(node.score)}</span></span>
+            <span class="mesh-node-city">${esc(node.station)}</span>
+            <span class="mesh-node-cve">${esc(quarantined ? "frame did not decode" : node.cve)}</span>
+            <span class="band-bar"><i class="${BAND_TONE[node.band] ?? ""}" style="width:${quarantined ? 100 : node.score}%"></i></span>
+            <span class="mesh-node-meta">${badge}<span>${quarantined ? "NO SCORE" : esc(node.band ?? "")}</span></span>
+          </button>`;
+        })
+        .join("")
+    : `<div class="chain-empty">No node matches this filter.</div>`;
+  renderMeshMetrics();
+}
+
+function renderMeshRegions() {
+  const regions = state.mesh.rollup?.regions ?? [];
+  const target = $("mesh-regions");
+  if (!regions.length) {
+    target.innerHTML = `<div class="chain-empty">Awaiting the mesh stream\u2026</div>`;
+    return;
+  }
+  target.innerHTML = renderKv(
+    regions.map((region) => [
+      region.region,
+      `<code>${region.sealed}/${region.offices}</code> sealed \u00b7 mean ${region.mean_score ?? "\u2014"} \u00b7 ${region.overdue} overdue`,
+      region.quarantined ? "is-warn" : "is-good",
+    ]),
+  );
+}
+
+function renderMeshQuarantine() {
+  const items = state.mesh.quarantine ?? [];
+  $("mesh-quarantine").innerHTML = items.length
+    ? items
+        .map(
+          (item) => `<div class="quarantine-item">
+            <div class="q-code"><b>${esc(item.code)}</b>${esc(item.office_id)} \u00b7 ${esc(item.station)}</div>
+            <p>${esc(item.detail)} Rejected at seq ${esc(item.seq)}${item.simulated_impairment ? " \u00b7 injected burst" : ""}.</p>
+            <div class="q-proof">${esc(item.proof.check)}<br>injected <b>${esc(item.proof.injected_bit_errors)}</b> \u00b7 residual <b>${esc(item.proof.residual_errors)}</b></div>
+          </div>`,
+        )
+        .join("")
+    : `<div class="chain-empty">No refusals in this tick.</div>`;
+}
+
+function selectMeshNode(id) {
+  state.mesh.selected = id;
+  renderMeshGrid();
+  renderMeshDetail();
+}
+
+function renderMeshDetail() {
+  const id = state.mesh.selected;
+  if (!id) return;
+  const full = state.mesh.full.get(id);
+  const meta = state.mesh.meta.get(id);
+  const node = full ?? meta;
+  if (!node) return;
+  $("mesh-detail-period").textContent = `${id} \u00b7 SEQ ${node.seq}`;
+  if (!full) {
+    $("mesh-detail").innerHTML = `<div class="chain-empty">Loading the sealed packet for ${esc(id)}\u2026</div>`;
+    loadMesh().then(renderMeshDetail);
+    return;
+  }
+  const quarantined = full.state === "QUARANTINED";
+  $("mesh-detail").innerHTML = `
+    <div class="mesh-detail-title"><strong>${esc(full.station)}</strong><span class="badge ${quarantined ? "is-overdue" : "is-clear"}">${esc(full.state)}</span></div>
+    <p class="mesh-detail-note">Exercise profile: ${esc(full.profile.join(" \u00b7 "))}. Declared platform families only \u2014 not an asset inventory.</p>
+    <div class="mesh-detail-grid">
+      ${renderKv([
+        ["Packet", `<code>${esc(full.packet.cve_id)}</code>`],
+        ["Vendor / product", esc(`${full.packet.vendor} \u2014 ${full.packet.product}`)],
+        ["Class", esc(full.packet.hardware_class)],
+        ["Added / due", esc(`${full.packet.date_added} \u2192 ${full.packet.due_date}`)],
+        ["Ransomware use", esc(full.packet.ransomware_use)],
+        ["Evidence digest", `<code>${esc(full.packet.evidence_digest.slice(0, 32))}\u2026</code>`],
+      ])}
+      ${renderKv([
+        ["Derived status", quarantined ? "not scored" : `<span class="badge ${STATUS_CLASS[full.disposition.status] ?? "is-quiet"}">${esc(full.disposition.status)}</span>`],
+        ["Severity (desk)", quarantined ? "\u2014" : esc(full.disposition.severity)],
+        ["EPSS", quarantined ? "\u2014" : esc(full.disposition.epss === null ? "unscored" : full.disposition.epss)],
+        ["EPSS percentile", quarantined ? "\u2014" : esc(full.disposition.epss_percentile ?? "\u2014")],
+        ["Days remaining", quarantined ? "\u2014" : esc(full.disposition.days_remaining)],
+        ["Declared exposure", quarantined ? "\u2014" : esc(full.disposition.declared_exposure)],
+        ["Score / band", quarantined ? "withheld" : `${esc(full.score)} \u00b7 ${esc(full.band)}`],
+      ])}
+    </div>
+    <h3>Gate results</h3>
+    ${renderKv([
+      ["FEC", `<code>${esc(full.checks.fec_family)}</code>`, full.checks.fec ? "is-good" : "is-bad"],
+      ["Frame", `${esc(full.checks.fec_frame_bytes)} B \u00b7 injected ${esc(full.checks.fec_injected)} \u00b7 corrected ${esc(full.checks.fec_corrected)}`, ""],
+      ["ML-DSA-65", full.checks.signature ? "seal verified" : "refused", full.checks.signature ? "is-good" : "is-bad"],
+      ["Signature", `<code>${esc(full.seal.signature_prefix)}\u2026</code>`],
+    ])}
+    <p class="mesh-detail-note">This packet is one live CISA KEV advisory routed to this node. It is not evidence about any office's hardware.</p>`;
+}
