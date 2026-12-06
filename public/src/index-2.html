@@ -1,0 +1,73 @@
+        <section class="page-view" id="view-fabric" aria-labelledby="fabric-title" hidden>
+          <div class="page-heading narrow-heading">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> INTEGRITY FABRIC / 02</div>
+            <h1 id="fabric-title">Coded channel.<br><em>Sealed conclusion.</em></h1>
+            <p class="heading-note">Transport, storage, provenance and chain integrity, each doing one job. Where a control is declared but not applied here, the panel says so.</p>
+          </div>
+
+          <div class="content-grid fabric-grid">
+            <section class="panel status-panel">
+              <div class="panel-heading"><div><div class="eyebrow">01 / TRANSPORT</div><h2>Forward error correction</h2></div><span class="panel-period">LDPC(512,256)</span></div>
+              <div id="fec-grid" class="kv-grid"></div>
+              <div class="panel-footnote">Sparse OF(6,7) parity matrix with a hard-decision bit-flipping decoder. Corrects bursts of 2–4 bits here; it is not a near-Shannon soft-decision decoder and makes no 9 Gb/s claim.</div>
+            </section>
+            <section class="panel coverage-panel">
+              <div class="panel-heading"><div><div class="eyebrow">02 / STORAGE</div><h2>Erasure coding &amp; WORM</h2></div><span class="panel-period">RS(8+4)</span></div>
+              <div id="storage-grid" class="kv-grid"></div>
+              <div class="panel-footnote">Cauchy Reed-Solomon is MDS: any 8 of 12 shards rebuild the segment. Object Lock is declared in infra/terraform and is not applied by this deployment.</div>
+            </section>
+          </div>
+
+          <div class="content-grid fabric-grid">
+            <section class="panel status-panel">
+              <div class="panel-heading"><div><div class="eyebrow">03 / PROVENANCE</div><h2>Post-quantum seals</h2></div><span class="panel-period">FIPS 203 / 204</span></div>
+              <div id="pqc-grid" class="kv-grid"></div>
+              <div class="panel-footnote" id="pqc-note">Seals are signed with ML-DSA-65 and the ingress handshake runs ML-KEM-768. Keys derive from a process seed; a real deployment needs an HSM or KMS ceremony.</div>
+            </section>
+            <section class="panel coverage-panel">
+              <div class="panel-heading"><div><div class="eyebrow">04 / LEDGER</div><h2>Chain seal</h2></div><span class="panel-period" id="ledger-epoch-label">EPOCH</span></div>
+              <div id="ledger-grid" class="kv-grid"></div>
+              <button class="button button-outline button-small verify-inline" type="button" id="verify-button">Rebuild &amp; verify chain <span>v</span></button>
+              <div class="form-result" id="verify-result" role="status" aria-live="polite" hidden></div>
+            </section>
+          </div>
+
+          <section class="panel chain-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">05 / RECENT SEALS</div><h2>Append-only ledger window</h2></div>
+              <span class="panel-period">SHA-256 CHAIN</span>
+            </div>
+            <div class="chain-list" id="chain-list"></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>DECLARED VS APPLIED</strong><span>FEC, strict schema, HMAC and ML-DSA run in this deployment. S3 Object Lock, Kafka, Kubernetes, eBPF and the FPGA/SmartNIC offload exist only as manifests in infra/ and pipelines/ — no credentials were used to apply them.</span></div>
+        </section>
+
+        <section class="page-view" id="view-ops" aria-labelledby="ops-title" hidden>
+          <div class="page-heading narrow-heading">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> OPERATIONS / 03</div>
+            <h1 id="ops-title">Measure the host.<br><em>State the ceiling.</em></h1>
+            <p class="heading-note">Host telemetry from procfs, the control plane's real authorisation decisions, and the ingest gateway's refusals.</p>
+          </div>
+
+          <div class="tile-grid" id="telemetry-grid"></div>
+
+          <section class="panel">
+            <div class="panel-heading"><div><div class="eyebrow">01 / CAPABILITIES</div><h2>What this runtime can observe</h2></div><span class="panel-period">HONEST ENUM</span></div>
+            <div class="table-scroll">
+              <table class="device-table"><thead><tr><th>CAPABILITY</th><th>STATE</th><th>REASON</th></tr></thead><tbody id="capability-body"></tbody></table>
+            </div>
+          </section>
+
+          <div class="content-grid fabric-grid">
+            <section class="panel status-panel">
+              <div class="panel-heading"><div><div class="eyebrow">02 / HOST</div><h2>procfs and process</h2></div><span class="panel-period" id="host-region">LOCAL</span></div>
+              <div id="host-grid" class="kv-grid"></div>
+            </section>
+            <section class="panel coverage-panel">
+              <div class="panel-heading"><div><div class="eyebrow">03 / GATEWAY</div><h2>Ingest refusals</h2></div><span class="panel-period">FAIL CLOSED</span></div>
+              <p class="mini-note">The write path refuses everything until a signing secret is provisioned. Probe it to see a real refusal.</p>
+              <button class="button button-outline button-small" type="button" id="ingest-button">Probe signed gateway <span>v</span></button>
+              <div class="form-result" id="ingest-result" role="status" aria-live="polite" hidden></div>
+            </section>
+          </div>
