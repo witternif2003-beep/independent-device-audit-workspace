@@ -1,141 +1,12 @@
 /* ---------------------------------------------------------------- */
-/* Field mesh: stream plumbing and shell wiring                      */
+/* Live anomalies: fetch, stream and shell wiring                    */
 /* ---------------------------------------------------------------- */
 
-function applyMeshTick(payload) {
-  const next = new Map();
-  for (const row of payload.nodes ?? []) {
-    const [office_id, station, region, nodeState, cve, status, score, band, epss, exposure, fec, signature, digest, seq] = row;
-    next.set(office_id, { office_id, station, region, state: nodeState, cve, status, score, band, epss, exposure, fec, signature, digest, seq });
-  }
-  state.mesh.meta = next;
-  state.mesh.rollup = payload.rollup ?? state.mesh.rollup;
-  state.mesh.transport = payload.transport ?? state.mesh.transport;
-  state.mesh.quarantine = payload.quarantine ?? [];
+VIEW_LABEL.field = "LIVE ANOMALIES";
 
-  const select = $("mesh-region");
-  const regions = state.mesh.rollup?.regions ?? [];
-  if (select && select.options.length === 1 && regions.length) {
-    for (const region of regions) {
-      const option = document.createElement("option");
-      option.value = region.region;
-      option.textContent = region.region;
-      select.append(option);
-    }
-  }
-
-  renderMeshRegions();
-  renderMeshQuarantine();
-  renderMeshGrid();
-  renderMeshDetail();
-}
-
-/* A single aborted request (phone asleep, Wi-Fi handover, a backgrounded tab
- * resuming) used to surface as "Mesh unavailable: Load failed" and stay on
- * screen. A failed poll is now retried twice before anything is shown,
- * overlapping loads coalesce, and recovery clears the state quietly. */
-let meshInFlight = false;
-let meshFailures = 0;
-let meshStreamDropped = false;
-
-function meshPhase(text) {
-  const tick = $("mesh-tick");
-  if (tick) tick.textContent = text;
-}
-
-async function loadMesh(attempt = 0) {
-  if (meshInFlight) return;
-  meshInFlight = true;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
-  let payload = null;
-  try {
-    const response = await fetch("/api/offices", {
-      headers: { accept: "application/json" },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    payload = await response.json();
-  } catch (error) {
-    meshFailures += 1;
-    if (attempt < 2) {
-      meshPhase(`RECONNECTING \u00b7 ATTEMPT ${attempt + 2} OF 3`);
-      setTimeout(() => loadMesh(attempt + 1), 1000 * (attempt + 1));
-      return;
-    }
-    meshPhase("RECONNECTING \u00b7 WILL RETRY");
-    if (meshFailures === 3) {
-      toast("Mesh link interrupted. Retrying quietly; the last measured tick stays on screen.", "warn");
-    }
-  } finally {
-    clearTimeout(timer);
-    meshInFlight = false;
-  }
-  if (!payload) return;
-  state.mesh.full = new Map((payload.nodes ?? []).map((node) => [node.office_id, node]));
-  /* The tick render is a separate failure from the link: reporting a render
-   * error as "mesh unavailable" hid the real fault, so it is caught apart and
-   * named on the tick label. */
-  try {
-    applyMeshTick({ ...payload, nodes: (payload.nodes ?? []).map(compactRow) });
-    if (meshFailures) {
-      meshFailures = 0;
-      toast("Mesh link restored", "ok");
-    }
-  } catch (error) {
-    meshPhase("TICK RENDER FAILED \u00b7 SEE CONSOLE");
-    console.error("[mesh] tick render failed", error);
-  }
-}
-
-function startMesh() {
-  if (state.mesh.started) return;
-  state.mesh.started = true;
-  loadMesh();
-  const poll = () => {
-    clearInterval(state.mesh.poll);
-    state.mesh.poll = setInterval(loadMesh, 4000);
-  };
-  if (!("EventSource" in window)) return poll();
-  try {
-    const source = new EventSource("/api/office-feed");
-    state.mesh.source = source;
-    source.addEventListener("mesh", (event) => applyMeshTick(JSON.parse(event.data)));
-    source.addEventListener("error", () => {
-      if (state.mesh.poll) return;
-      source.close();
-      if (!meshStreamDropped) {
-        meshStreamDropped = true;
-        toast("Live stream interrupted \u2014 polling instead", "warn");
-      }
-      poll();
-    });
-  } catch {
-    poll();
-  }
-}
-
-/* Resuming a phone or reconnecting clears the failure count and refreshes at
- * once, so the desk does not sit on a stale tick with a red banner. */
-window.addEventListener("online", () => {
-  if (!state.mesh.started) return;
-  meshFailures = 0;
-  loadMesh();
-});
-
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.mesh.started) loadMesh();
-});
-
-/* The section and the nav button ship in index-2c.html, so the shell only
- * needs the route label, the filter controls and the stream start. */
-VIEW_LABEL.field = "FIELD MESH";
-
-/* The document's sidebar ships four entries, so the field view — the one that
- * carries the 56 dossiers and the legat posts — had no tab to open it. Put it
- * back in the nav (with the sealed count) whenever the head omits it. */
-function ensureFieldTab() {
+/* The head document ships four nav entries, so the live anomaly view needs its
+ * own tab. It is inserted ahead of Method & limits when the head omits it. */
+function ensureAnomalyTab() {
   const nav = document.querySelector(".primary-nav");
   if (!nav || nav.querySelector('[data-view="field"]')) return;
   const method = nav.querySelector('[data-view="method"]');
@@ -144,7 +15,7 @@ function ensureFieldTab() {
   button.type = "button";
   button.dataset.view = "field";
   button.innerHTML =
-    '<span class="nav-index">04</span><span>Field mesh</span><span class="nav-count" id="nav-mesh-count">56</span>';
+    '<span class="nav-index">04</span><span>Live anomalies</span><span class="nav-count" id="nav-anomaly-count">0</span>';
   if (method) {
     const index = method.querySelector(".nav-index");
     if (index) index.textContent = "05";
@@ -154,23 +25,149 @@ function ensureFieldTab() {
   }
 }
 
-ensureFieldTab();
+ensureAnomalyTab();
 
-document.addEventListener("click", (event) => {
-  const office = event.target.closest("[data-office]");
-  if (office) {
-    selectMeshNode(office.dataset.office);
-    return;
-  }
-  if (event.target.closest('[data-view="field"]')) startMesh();
-});
+/* The shell routes the initial hash before this fragment runs, so a direct
+ * #field link would keep the default crumb. Re-route now that the label and
+ * tab exist. */
+if (window.location.hash === "#field") switchView("field");
 
-for (const [id, eventName] of [
-  ["mesh-search", "input"],
-  ["mesh-region", "change"],
-  ["mesh-band", "change"],
-]) {
-  $(id)?.addEventListener(eventName, renderMeshGrid);
+function applyAnomalySnapshot(payload) {
+  if (!payload || !Array.isArray(payload.anomalies)) throw new Error("Malformed anomaly snapshot");
+  state.anomaly.snapshot = payload;
+  state.anomaly.rows = payload.anomalies;
+  state.anomaly.checkedAt = Date.now();
+  state.anomaly.failures = 0;
+  renderAnomalyAll();
 }
 
-if (window.location.hash === "#field") startMesh();
+function applyAnomalyCheck(payload) {
+  if (!payload) return;
+  state.anomaly.checkedAt = Date.now();
+  if (payload.fingerprint && payload.fingerprint !== state.anomaly.snapshot?.fingerprint) {
+    loadAnomalies();
+    return;
+  }
+  if (payload.summary && state.anomaly.snapshot) state.anomaly.snapshot.summary = payload.summary;
+  renderAnomalyMetrics();
+  renderAnomalyTick();
+}
+
+let anomalyInFlight = false;
+let anomalyFailures = 0;
+
+async function loadAnomalies(attempt = 0) {
+  if (anomalyInFlight) return;
+  anomalyInFlight = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let payload = null;
+  try {
+    const response = await fetch("/api/anomalies", {
+      headers: { accept: "application/json" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    payload = await response.json();
+  } catch (error) {
+    anomalyFailures += 1;
+    if (attempt < 2) {
+      setTimeout(() => loadAnomalies(attempt + 1), 1000 * (attempt + 1));
+      return;
+    }
+    setAnomalyText("anomaly-tick", "SOURCE UNREACHABLE · RETRYING");
+    if (anomalyFailures === 3) {
+      toast("Live anomaly source interrupted. Retrying quietly; the last measured snapshot stays on screen.", "warn");
+    }
+  } finally {
+    clearTimeout(timeout);
+    anomalyInFlight = false;
+  }
+  if (!payload) return;
+  try {
+    applyAnomalySnapshot(payload);
+    if (anomalyFailures) {
+      anomalyFailures = 0;
+      toast("Live anomaly source restored", "ok");
+    }
+  } catch (error) {
+    setAnomalyText("anomaly-tick", "RENDER FAILED · SEE CONSOLE");
+    console.error("[anomalies] render failed", error);
+  }
+}
+
+function startAnomalies() {
+  if (state.anomaly.started) return;
+  state.anomaly.started = true;
+  loadAnomalies();
+
+  const poll = () => {
+    clearInterval(state.anomaly.poll);
+    state.anomaly.poll = setInterval(loadAnomalies, 15000);
+  };
+
+  if (!("EventSource" in window)) return poll();
+  try {
+    const source = new EventSource("/api/anomaly-feed");
+    state.anomaly.sourceHandle = source;
+    source.addEventListener("snapshot", (event) => {
+      try {
+        applyAnomalySnapshot(JSON.parse(event.data));
+      } catch (error) {
+        console.error("[anomalies] snapshot parse failed", error);
+      }
+    });
+    source.addEventListener("check", (event) => {
+      try {
+        applyAnomalyCheck(JSON.parse(event.data));
+      } catch (error) {
+        console.error("[anomalies] check parse failed", error);
+      }
+    });
+    source.addEventListener("error", () => {
+      if (state.anomaly.poll) return;
+      source.close();
+      toast("Live stream interrupted — polling the source instead", "warn");
+      poll();
+    });
+  } catch {
+    poll();
+  }
+
+  /* The source is checked every tick even when its content is unchanged, so
+   * the labels age out honestly instead of pretending to update. */
+  setInterval(() => {
+    renderAnomalyMetrics();
+    renderAnomalyTick();
+  }, 10000);
+}
+
+window.addEventListener("online", () => {
+  if (state.anomaly.started) loadAnomalies();
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && state.anomaly.started) loadAnomalies();
+});
+
+document.addEventListener("click", (event) => {
+  if (event.target.closest('[data-view="field"]')) startAnomalies();
+});
+
+$("anomaly-search")?.addEventListener("input", (event) => {
+  state.anomaly.filters.query = event.target.value;
+  renderAnomalyList();
+});
+
+$("anomaly-severity")?.addEventListener("change", (event) => {
+  state.anomaly.filters.severity = event.target.value;
+  renderAnomalyList();
+});
+
+$("anomaly-signal")?.addEventListener("change", (event) => {
+  state.anomaly.filters.signal = event.target.value;
+  renderAnomalyList();
+});
+
+if (window.location.hash === "#field") startAnomalies();
