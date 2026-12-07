@@ -100,7 +100,7 @@ function downloadAnomalyBatch() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast(`Downloaded ${batch.anomalies.length} live rows · KEV ${batch.source.catalog_version}`, "ok");
+  toast(`Downloaded ${batch.anomalies.length} live rows \u00b7 KEV ${batch.source.catalog_version}`, "ok");
 }
 
 function applyAnomalyCheck(payload) {
@@ -138,7 +138,7 @@ async function loadAnomalies(attempt = 0) {
       setTimeout(() => loadAnomalies(attempt + 1), 1000 * (attempt + 1));
       return;
     }
-    setAnomalyText("anomaly-tick", "SOURCE UNREACHABLE · RETRYING");
+    setAnomalyText("anomaly-tick", "SOURCE UNREACHABLE \u00b7 RETRYING");
     if (anomalyFailures === 3) {
       toast("Live anomaly source interrupted. Retrying quietly; the last measured snapshot stays on screen.", "warn");
     }
@@ -154,7 +154,7 @@ async function loadAnomalies(attempt = 0) {
       toast("Live anomaly source restored", "ok");
     }
   } catch (error) {
-    setAnomalyText("anomaly-tick", "RENDER FAILED · SEE CONSOLE");
+    setAnomalyText("anomaly-tick", "RENDER FAILED \u00b7 SEE CONSOLE");
     console.error("[anomalies] render failed", error);
   }
 }
@@ -190,7 +190,7 @@ function startAnomalies() {
     source.addEventListener("error", () => {
       if (state.anomaly.poll) return;
       source.close();
-      toast("Live stream interrupted — polling the source instead", "warn");
+      toast("Live stream interrupted \u2014 polling the source instead", "warn");
       poll();
     });
   } catch {
@@ -236,4 +236,7 @@ $("anomaly-download")?.addEventListener("click", downloadAnomalyBatch);
 
 syncAnomalyDownload();
 
-if (window.location.hash === "#field") startAnomalies();
+/* The live tab is populated from the authority source as soon as the desk
+ * loads: the snapshot and the 3 s check stream run whether or not the view is
+ * on screen, so opening it never shows an empty panel. */
+startAnomalies();
