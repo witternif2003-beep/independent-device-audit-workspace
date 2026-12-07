@@ -1,132 +1,111 @@
         <section class="page-view" id="view-field" aria-labelledby="field-title" hidden>
           <div class="page-heading heading-grid">
             <div>
-              <div class="eyebrow"><span class="eyebrow-rule"></span> FIELD MESH / 04</div>
-              <h1 id="field-title">Fifty-six nodes.<br><em>One gate.</em></h1>
-              <p class="heading-note">Every field office in the public directory is a node on the same evidence gate: one live CISA KEV advisory per tick, an LDPC frame round trip and an ML-DSA-65 seal. A node whose frame fails decoding is quarantined with its executed proof and is never scored.</p>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> LIVE ANOMALY WATCH / 04</div>
+              <h1 id="field-title">Live source.<br><em>Actionable only.</em></h1>
+              <p class="heading-note">Every row is a published CISA Known Exploited Vulnerabilities advisory, signalled only from its own fields and the live FIRST EPSS score. No synthetic office profile, no simulated vector and no signals-collection feed is present.</p>
             </div>
             <div class="heading-side-note">
-              <span class="mono-label">NODES IN DIRECTORY</span>
-              <strong>56 / 56</strong>
-              <span>public office names only</span>
+              <span class="mono-label">SOURCE OF RECORD</span>
+              <strong>CISA KEV + FIRST EPSS</strong>
+              <span id="anomaly-source-version">catalog pending</span>
+              <span id="anomaly-check">SOURCE CHECK PENDING</span>
               <button class="text-action" type="button" data-view="method">Read the limits <b aria-hidden="true">&gt;</b></button>
             </div>
           </div>
 
-          <div class="notice-banner notice-exercise" id="mesh-banner">
+          <div class="notice-banner" id="anomaly-banner">
             <span class="notice-icon" aria-hidden="true">i</span>
-            <div><strong>Synthetic exercise over real authority data</strong><p>Office names are public. Advisories and EPSS scores are live. The per-office platform profile is a declared exercise profile: no FBI system was contacted, no Bureau data is present, and nothing here is a Bureau finding.</p></div>
-            <span class="notice-tag" id="mesh-banner-tag">EXERCISE</span>
+            <div><strong>Live source only</strong><p>No SIGINT, intercept, collection or per-office sensor is connected. The 56 field offices and 63 posts are public directory labels receiving the same live queue; nothing here is an office finding.</p></div>
+            <span class="notice-tag" id="anomaly-notice-tag">LIVE</span>
           </div>
 
-          <div class="metric-grid" aria-label="Mesh summary">
+          <div class="metric-grid" aria-label="Live anomaly summary">
             <article class="metric-card metric-card-main">
-              <div class="metric-card-top"><span>NODES SEALED</span><span class="metric-glyph">01</span></div>
-              <div class="metric-value" id="mesh-sealed">0</div>
-              <div class="metric-caption">Packets that passed every gate this tick</div>
+              <div class="metric-card-top"><span>LIVE ANOMALIES</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="anomaly-count">0</div>
+              <div class="metric-caption">Advisories with at least one source signal</div>
               <div class="metric-underline"></div>
             </article>
             <article class="metric-card">
-              <div class="metric-card-top"><span>QUARANTINED</span><span class="metric-glyph red">02</span></div>
-              <div class="metric-value" id="mesh-quarantined">0</div>
-              <div class="metric-caption">Frame did not survive; not scored</div>
+              <div class="metric-card-top"><span>CRITICAL</span><span class="metric-glyph red">02</span></div>
+              <div class="metric-value" id="anomaly-critical">0</div>
+              <div class="metric-caption">Known ransomware use, or overdue</div>
               <div class="metric-underline red-line"></div>
             </article>
             <article class="metric-card">
-              <div class="metric-card-top"><span>MEAN SCORE</span><span class="metric-glyph amber">03</span></div>
-              <div class="metric-value" id="mesh-mean">--</div>
-              <div class="metric-caption">Sealed nodes only, this desk's formula</div>
+              <div class="metric-card-top"><span>RECIPIENTS</span><span class="metric-glyph amber">03</span></div>
+              <div class="metric-value" id="anomaly-recipients">0</div>
+              <div class="metric-caption">56 offices + 63 posts, labels only</div>
               <div class="metric-underline amber-line"></div>
             </article>
             <article class="metric-card">
-              <div class="metric-card-top"><span>DECLARED MATCH</span><span class="metric-glyph">04</span></div>
-              <div class="metric-value" id="mesh-exposure">0</div>
-              <div class="metric-caption">Advisory vendor in the exercise profile</div>
+              <div class="metric-card-top"><span>CATALOG</span><span class="metric-glyph">04</span></div>
+              <div class="metric-value metric-value-small" id="anomaly-catalog">--</div>
+              <div class="metric-caption">CISA KEV version in this build</div>
               <div class="metric-underline"></div>
             </article>
           </div>
 
-          <section class="panel mesh-panel">
+          <section class="panel">
             <div class="panel-heading">
-              <div><div class="eyebrow">01 / MESH</div><h2>Field offices</h2></div>
-              <span class="panel-period" id="mesh-tick">AWAITING STREAM</span>
+              <div><div class="eyebrow">01 / ACTIONABLE ROWS</div><h2>Live source anomalies</h2></div>
+              <span class="panel-period" id="anomaly-tick">AWAITING SOURCE</span>
             </div>
-            <div class="mesh-controls">
-              <input id="mesh-search" type="search" placeholder="Filter by office, state or CVE" aria-label="Filter field offices">
-              <select id="mesh-region" aria-label="Filter by region"><option value="">All regions</option></select>
-              <select id="mesh-band" aria-label="Filter by node state">
-                <option value="">All states</option>
-                <option value="SEALED">Sealed</option>
-                <option value="QUARANTINED">Quarantined</option>
+            <div class="mesh-controls anomaly-controls">
+              <input id="anomaly-search" type="search" placeholder="Filter by CVE, vendor, product or action" aria-label="Filter live anomalies">
+              <select id="anomaly-severity" aria-label="Filter by severity">
+                <option value="">All severities</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
               </select>
-              <span class="mesh-count" id="mesh-count">0 / 56</span>
+              <select id="anomaly-signal" aria-label="Filter by source signal">
+                <option value="">All signals</option>
+              </select>
+              <span class="mesh-count" id="anomaly-filter-count">0 / 0</span>
             </div>
-            <div class="mesh-grid" id="mesh-grid"></div>
+            <div id="anomaly-list" class="anomaly-list"><div class="chain-empty">Contacting the authority source&hellip;</div></div>
+            <div class="table-empty" id="anomaly-empty" hidden><span class="empty-symbol">--</span><strong>No live anomaly matches this filter</strong><p>Every row comes from the current CISA KEV window. Clearing the filter shows the full source queue.</p></div>
           </section>
 
           <div class="content-grid fabric-grid">
             <section class="panel status-panel">
-              <div class="panel-heading"><div><div class="eyebrow">02 / REGIONS</div><h2>Rollup by region</h2></div><span class="panel-period">DERIVED</span></div>
-              <div id="mesh-regions" class="kv-grid"><div class="chain-empty">Awaiting the mesh stream&hellip;</div></div>
+              <div class="panel-heading">
+                <div><div class="eyebrow">02 / DOMESTIC</div><h2>Field office recipients</h2></div>
+                <span class="panel-period" id="coverage-domestic-count">56 OFFICES</span>
+              </div>
+              <div class="coverage-grid" id="coverage-domestic"><div class="chain-empty">Awaiting the source snapshot&hellip;</div></div>
+              <div class="panel-footnote">Public directory labels only. No office was contacted and no office-specific telemetry exists.</div>
             </section>
             <section class="panel coverage-panel">
-              <div class="panel-heading"><div><div class="eyebrow">03 / NODE</div><h2>Sealed node detail</h2></div><span class="panel-period" id="mesh-detail-period">SELECT A NODE</span></div>
-              <div id="mesh-detail"><div class="chain-empty">Select any node to inspect its sealed packet, its gate results and its derived disposition.</div></div>
+              <div class="panel-heading">
+                <div><div class="eyebrow">03 / INTERNATIONAL</div><h2>Post recipients</h2></div>
+                <span class="panel-period" id="coverage-intl-count">63 POSTS</span>
+              </div>
+              <div class="coverage-grid" id="coverage-intl"><div class="chain-empty">Awaiting the source snapshot&hellip;</div></div>
+              <div class="panel-footnote">Public legal-attach&eacute; directory labels only. No post, embassy or Bureau system was contacted.</div>
             </section>
           </div>
 
-          <section class="panel quarantine-panel">
+          <section class="panel rules-panel">
             <div class="panel-heading">
-              <div><div class="eyebrow">04 / QUARANTINE LANE</div><h2>Refused before render</h2></div>
-              <span class="panel-period">FAIL CLOSED</span>
+              <div><div class="eyebrow">04 / ADDENDUM 64</div><h2>Supplied controls, actual status</h2></div>
+              <span class="panel-period">REQUIREMENTS &middot; NOT APPLIED</span>
             </div>
-            <p class="live-monitor-note">A burst is injected on the transport path every tick so the decoder's failure path runs for real. The proof beside each refusal is the executed decode, not an assertion.</p>
-            <div id="mesh-quarantine" class="quarantine-list"></div>
+            <p class="live-monitor-note">The addendum's controls are listed because they were supplied. None is implemented in this desk, no office has been assessed against them, and the narrative's exercise results (for example 0% exfiltration) are neither reproduced nor claimed. These are requirements, not measurements.</p>
+            <div id="control-requirements" class="control-list"></div>
+            <div class="panel-footnote">Status is the real state of this deployment. A control that is not present is reported as absent rather than simulated.</div>
           </section>
 
-          <section class="panel dossier-panel" id="dossier-panel">
+          <section class="panel">
             <div class="panel-heading">
-              <div><div class="eyebrow">05 / DOSSIER</div><h2>One dossier per node</h2></div>
-              <span class="panel-period" id="dossier-period">SELECT A NODE</span>
+              <div><div class="eyebrow">05 / SOURCE &amp; METHOD</div><h2>What these rows are</h2></div>
+              <span class="panel-period">LIVE SOURCE DATA</span>
             </div>
-            <p class="live-monitor-note">All 56 nodes carry a dossier in the supplied addendum format, extended with an industry-standards forensic suite: addendum header, audit parameters, electrical engineering deep dive, 12-stage forensic workflow, declared measurement set with tolerances and expanded uncertainty, standards and control baseline, chain of custody, counterintelligence impact and remediation directives. The live gate block is measured on this tick; every material, signal, measurement, custody and directive line is declared exercise content and is labelled as such.</p>
-            <div class="dossier-index" id="dossier-index"><div class="chain-empty">Loading the addendum index&hellip;</div></div>
-            <div class="dossier-share" id="dossier-share" hidden>
-              <label class="mono-label" for="dossier-permalink">DOSSIER PERMALINK</label>
-              <div class="dossier-share-row">
-                <textarea id="dossier-permalink" rows="2" readonly spellcheck="false" aria-label="Permalink for the selected dossier"></textarea>
-              </div>
-              <div class="dossier-share-actions">
-                <button class="text-action" type="button" id="dossier-copy">Copy link</button>
-                <button class="text-action" type="button" id="dossier-export">Export JSON</button>
-              </div>
-              <p class="dossier-share-note">The link reopens this office and re-measures it on arrival. The export writes the dossier as shown: <code>live</code>, <code>declared</code> and <code>forensic</code> stay separate objects in the file.</p>
-              <span class="dossier-share-status" id="dossier-share-status" role="status"></span>
-            </div>
-            <div id="mesh-dossier"><div class="chain-empty">Select any node above, or a row in the addendum index, to open its dossier.</div></div>
+            <div id="anomaly-source" class="kv-grid"><div class="chain-empty">Contacting the authority source&hellip;</div></div>
+            <p class="live-monitor-note">A row exists only when a published KEV field or the live EPSS score crosses a stated threshold. Severity and ordering are this desk's screen; the values are CISA's and FIRST's. No threshold here predicts an attack, and no row is attributed to a specific office.</p>
           </section>
 
-          <section class="panel dossier-panel intl-panel" id="intl-panel">
-            <div class="panel-heading">
-              <div><div class="eyebrow">06 / INTERNATIONAL</div><h2>Legat dossiers</h2></div>
-              <span class="panel-period" id="intl-period">SELECT A POST</span>
-            </div>
-            <p class="live-monitor-note">Every legal attaché post in the public FBI directory carries the same dossier format as a domestic node: addendum header, audit parameters, engineering deep dive, industry-standards forensic suite, impact and directives. Post names are public labels used only as node labels; the per-post profile is a declared synthetic exercise profile, and the live gate is measured on this tick like any domestic node.</p>
-            <div class="dossier-index" id="intl-index"><div class="chain-empty">Loading the legat index&hellip;</div></div>
-            <div class="dossier-share" id="intl-share" hidden>
-              <label class="mono-label" for="intl-permalink">POST PERMALINK</label>
-              <div class="dossier-share-row">
-                <textarea id="intl-permalink" rows="2" readonly spellcheck="false" aria-label="Permalink for the selected post dossier"></textarea>
-              </div>
-              <div class="dossier-share-actions">
-                <button class="text-action" type="button" id="intl-copy">Copy link</button>
-                <button class="text-action" type="button" id="intl-export">Export JSON</button>
-              </div>
-              <p class="dossier-share-note">The link reopens this post and re-measures it on arrival. The export keeps <code>live</code>, <code>declared</code> and <code>forensic</code> as separate objects.</p>
-              <span class="dossier-share-status" id="intl-share-status" role="status"></span>
-            </div>
-            <div id="intl-dossier"><div class="chain-empty">Select a post above to open its dossier.</div></div>
-          </section>
-
-          <div class="disclaimer-strip"><strong>NOT AN FBI SYSTEM</strong><span>This page is an independent monitor with no connection to the Bureau. Office and post names come from the public directories and are used only as node labels; every per-node profile and every forensic line is a declared synthetic exercise profile. The control baseline is an exercise baseline over public standards: it is not an NSA/CNSA standard, cites none, and claims no accreditation.</span></div>
+          <div class="disclaimer-strip"><strong>NO COLLECTION SYSTEM</strong><span>This page observes published vulnerability data only. It is not a SIGINT system, it holds no intercept or office sensor feed, and it is not operated by, endorsed by or affiliated with CISA, FIRST or the FBI.</span></div>
         </section>
