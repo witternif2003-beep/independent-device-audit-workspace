@@ -21,6 +21,8 @@ const ROUTES = {
   "/api/authority": "./api/authority.js",
   "/api/anomalies": "./api/anomalies.js",
   "/api/anomaly-feed": "./api/anomaly-feed.js",
+  "/api/office-feed": "./api/office-feed.js",
+  "/api/offices": "./api/offices.js",
   "/api/dossier": "./api/dossier.js",
 };
 
