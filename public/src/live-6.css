@@ -69,6 +69,3 @@
   .control-row { grid-template-columns: 1fr; gap: 5px; }
   .control-row > .badge { justify-self: start; }
 }
-@media (max-width: 680px) {
-  .primary-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
