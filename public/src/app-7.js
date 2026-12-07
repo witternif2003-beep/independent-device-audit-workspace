@@ -47,6 +47,60 @@ function applyAnomalySnapshot(payload) {
   state.anomaly.checkedAt = Date.now();
   state.anomaly.failures = 0;
   renderAnomalyAll();
+  syncAnomalyDownload();
+}
+
+/* The batch is exactly the live rows on screen: the source fields CISA and
+ * FIRST published in this catalog window, plus the snapshot metadata that says
+ * where they came from. No office profile and no simulated row is added. */
+function anomalyBatch() {
+  const snapshot = state.anomaly.snapshot;
+  if (!snapshot) return null;
+  return {
+    version: "omega.anomaly.batch/1",
+    exported_at: new Date().toISOString(),
+    mode: snapshot.mode,
+    fingerprint: snapshot.fingerprint,
+    seq: snapshot.seq,
+    source: snapshot.source,
+    coverage: {
+      domestic: snapshot.coverage.domestic,
+      international: snapshot.coverage.international,
+      total: snapshot.coverage.total,
+      basis: snapshot.coverage.basis,
+      note: snapshot.coverage.note,
+    },
+    summary: snapshot.summary,
+    anomalies: state.anomaly.rows,
+  };
+}
+
+function syncAnomalyDownload() {
+  const button = $("anomaly-download");
+  if (!button) return;
+  const rows = state.anomaly.snapshot ? state.anomaly.rows.length : 0;
+  button.disabled = rows === 0;
+  setAnomalyText("anomaly-download-count", rows);
+}
+
+function downloadAnomalyBatch() {
+  const batch = anomalyBatch();
+  if (!batch) {
+    toast("The live batch has not loaded yet", "warn");
+    return;
+  }
+  const catalog = String(batch.source.catalog_version ?? "catalog").replace(/[^0-9A-Za-z._-]/g, "_");
+  const name = `integrity-desk-live-batch-${catalog}-${batch.seq}.json`;
+  const blob = new Blob([JSON.stringify(batch, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`Downloaded ${batch.anomalies.length} live rows · KEV ${batch.source.catalog_version}`, "ok");
 }
 
 function applyAnomalyCheck(payload) {
@@ -177,5 +231,9 @@ $("anomaly-signal")?.addEventListener("change", (event) => {
   state.anomaly.filters.signal = event.target.value;
   renderAnomalyList();
 });
+
+$("anomaly-download")?.addEventListener("click", downloadAnomalyBatch);
+
+syncAnomalyDownload();
 
 if (window.location.hash === "#field") startAnomalies();
