@@ -106,11 +106,25 @@ function downloadAnomalyBatch() {
 function applyAnomalyCheck(payload) {
   if (!payload) return;
   state.anomaly.checkedAt = Date.now();
-  if (payload.fingerprint && payload.fingerprint !== state.anomaly.snapshot?.fingerprint) {
+  if (!state.anomaly.snapshot) {
     loadAnomalies();
     return;
   }
-  if (payload.summary && state.anomaly.snapshot) state.anomaly.snapshot.summary = payload.summary;
+  if (payload.fingerprint && payload.fingerprint !== state.anomaly.snapshot.fingerprint) {
+    loadAnomalies();
+    return;
+  }
+  /* The check frame carries this tick's own sequence and summary. Adopting
+   * them keeps the label and the counters advancing every 3 s instead of
+   * freezing on the sequence of the snapshot loaded once at connect. */
+  if (payload.seq) state.anomaly.snapshot.seq = payload.seq;
+  if (payload.summary) state.anomaly.snapshot.summary = payload.summary;
+  if (payload.source) {
+    state.anomaly.snapshot.source.catalog_version = payload.source.catalog_version;
+    state.anomaly.snapshot.source.catalog_released = payload.source.catalog_released;
+    state.anomaly.snapshot.source.epss.ok = payload.source.epss_ok;
+    state.anomaly.snapshot.source.epss.scored = payload.source.epss_scored;
+  }
   renderAnomalyMetrics();
   renderAnomalyTick();
 }
