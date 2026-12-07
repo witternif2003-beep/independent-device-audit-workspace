@@ -1,0 +1,80 @@
+        <section class="page-view" id="view-offices" aria-labelledby="offices-title" hidden>
+          <div class="page-heading heading-grid">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> FIELD DIRECTORY / 05</div>
+              <h1 id="offices-title">56 field offices.<br><em>63 posts.</em></h1>
+              <p class="heading-note">Every domestic field office and international post in the public directory, listed as a recipient of the same live CISA KEV queue. The names are public labels: no office was contacted, no office sensor or incident feed exists, and no row on this desk is attributed to an office.</p>
+            </div>
+            <div class="heading-side-note">
+              <span class="mono-label">DIRECTORY</span>
+              <strong id="offices-total">56 + 63</strong>
+              <span id="offices-source-version">catalog pending</span>
+              <span id="offices-check">SOURCE CHECK PENDING</span>
+              <button class="text-action" type="button" data-view="field">Open the live queue <b aria-hidden="true">&gt;</b></button>
+            </div>
+          </div>
+
+          <div class="notice-banner">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <div><strong>Recipient labels only</strong><p>These names come from the public FBI field-office and legal-attach&eacute; directory. Each one receives the same live source queue; nothing here is an office finding, and no per-office telemetry, asset inventory or incident data is present.</p></div>
+            <span class="notice-tag">LIVE</span>
+          </div>
+
+          <div class="metric-grid" aria-label="Field directory summary">
+            <article class="metric-card metric-card-main">
+              <div class="metric-card-top"><span>DOMESTIC</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="office-domestic">56</div>
+              <div class="metric-caption">Field offices in the public directory</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>INTERNATIONAL</span><span class="metric-glyph amber">02</span></div>
+              <div class="metric-value" id="office-international">63</div>
+              <div class="metric-caption">Legal-attach&eacute; posts in the directory</div>
+              <div class="metric-underline amber-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>RECIPIENTS</span><span class="metric-glyph">03</span></div>
+              <div class="metric-value" id="office-recipients">119</div>
+              <div class="metric-caption">Labels receiving the queue</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>SHARED QUEUE</span><span class="metric-glyph red">04</span></div>
+              <div class="metric-value" id="office-queue">--</div>
+              <div class="metric-caption">Live rows every recipient receives</div>
+              <div class="metric-underline red-line"></div>
+            </article>
+          </div>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">01 / DIRECTORY</div><h2>Field offices and posts</h2></div>
+              <span class="panel-period" id="offices-tick">AWAITING SOURCE</span>
+            </div>
+            <div class="coverage-toolbar">
+              <label class="search-box"><span aria-hidden="true"></span><input id="office-search" type="search" placeholder="Filter by office, city, state, country or region" aria-label="Filter field offices and posts"></label>
+              <label class="select-wrap"><span>SCOPE</span>
+                <select id="office-scope" aria-label="Filter by scope">
+                  <option value="">All recipients</option>
+                  <option value="DOMESTIC">Domestic offices</option>
+                  <option value="INTERNATIONAL">International posts</option>
+                </select>
+              </label>
+              <span class="result-count" id="office-filter-count">0 / 0</span>
+            </div>
+            <div class="office-grid" id="office-grid"></div>
+            <div class="table-empty" id="office-empty"><span class="empty-symbol">--</span><strong>Contacting the authority source&hellip;</strong><p>The directory is carried in the live snapshot, so it appears when the first source check completes.</p></div>
+            <div class="panel-footnote">The same live queue reaches every label. Selecting an office here does not filter the queue to that office, because no office-specific data exists.</div>
+          </section>
+
+          <section class="panel rules-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">02 / WHAT THIS TAB IS</div><h2>Directory, not collection</h2></div>
+              <span class="panel-period">PUBLIC LABELS</span>
+            </div>
+            <p class="live-monitor-note">The 56 domestic offices and 63 posts are listed because the names are public, not because they were observed. This desk holds no SIGINT, intercept, collection or per-office sensor feed, and it makes no claim of Bureau affiliation. The live rows themselves sit under Live anomalies, where every value is a published CISA KEV field or a live FIRST EPSS score.</p>
+          </section>
+
+          <div class="disclaimer-strip"><strong>NOT AN FBI SYSTEM</strong><span>This page is an independent monitor with no connection to the Bureau. The office names come from the public directory and are used only as recipient labels.</span></div>
+        </section>
