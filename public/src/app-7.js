@@ -100,7 +100,7 @@ function downloadAnomalyBatch() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  toast(`Downloaded ${batch.anomalies.length} live rows \u00b7 KEV ${batch.source.catalog_version}`, "ok");
+  toast(`Downloaded ${batch.anomalies.length} live rows · KEV ${batch.source.catalog_version}`, "ok");
 }
 
 function applyAnomalyCheck(payload) {
@@ -138,7 +138,7 @@ async function loadAnomalies(attempt = 0) {
       setTimeout(() => loadAnomalies(attempt + 1), 1000 * (attempt + 1));
       return;
     }
-    setAnomalyText("anomaly-tick", "SOURCE UNREACHABLE \u00b7 RETRYING");
+    setAnomalyText("anomaly-tick", "SOURCE UNREACHABLE · RETRYING");
     if (anomalyFailures === 3) {
       toast("Live anomaly source interrupted. Retrying quietly; the last measured snapshot stays on screen.", "warn");
     }
@@ -154,7 +154,7 @@ async function loadAnomalies(attempt = 0) {
       toast("Live anomaly source restored", "ok");
     }
   } catch (error) {
-    setAnomalyText("anomaly-tick", "RENDER FAILED \u00b7 SEE CONSOLE");
+    setAnomalyText("anomaly-tick", "RENDER FAILED · SEE CONSOLE");
     console.error("[anomalies] render failed", error);
   }
 }
@@ -164,10 +164,27 @@ function startAnomalies() {
   state.anomaly.started = true;
   loadAnomalies();
 
-  const poll = () => {
+  const poll = (every = 15000) => {
     clearInterval(state.anomaly.poll);
-    state.anomaly.poll = setInterval(loadAnomalies, 15000);
+    state.anomaly.poll = setInterval(loadAnomalies, every);
   };
+
+  const resumeStream = () => {
+    if (!state.anomaly.poll) return;
+    clearInterval(state.anomaly.poll);
+    state.anomaly.poll = null;
+  };
+
+  /* A mobile proxy or a buffered serverless response can hold the stream
+   * socket open with no frames and no `error` event, which would leave the
+   * tick stale and the rows frozen. When no frame has arrived for 8 s the
+   * source is polled directly; the next stream frame clears the poll again. */
+  const watchdog = () => {
+    if (state.anomaly.poll) return;
+    const lastFrame = state.anomaly.checkedAt || 0;
+    if (Date.now() - lastFrame > 8000) poll(5000);
+  };
+  state.anomaly.watch = setInterval(watchdog, 2500);
 
   if (!("EventSource" in window)) return poll();
   try {
@@ -175,6 +192,7 @@ function startAnomalies() {
     state.anomaly.sourceHandle = source;
     source.addEventListener("snapshot", (event) => {
       try {
+        resumeStream();
         applyAnomalySnapshot(JSON.parse(event.data));
       } catch (error) {
         console.error("[anomalies] snapshot parse failed", error);
@@ -182,6 +200,7 @@ function startAnomalies() {
     });
     source.addEventListener("check", (event) => {
       try {
+        resumeStream();
         applyAnomalyCheck(JSON.parse(event.data));
       } catch (error) {
         console.error("[anomalies] check parse failed", error);
@@ -190,7 +209,7 @@ function startAnomalies() {
     source.addEventListener("error", () => {
       if (state.anomaly.poll) return;
       source.close();
-      toast("Live stream interrupted \u2014 polling the source instead", "warn");
+      toast("Live stream interrupted — polling the source instead", "warn");
       poll();
     });
   } catch {
@@ -214,7 +233,11 @@ document.addEventListener("visibilitychange", () => {
 });
 
 document.addEventListener("click", (event) => {
-  if (event.target.closest('[data-view="field"]')) startAnomalies();
+  if (!event.target.closest('[data-view="field"]')) return;
+  startAnomalies();
+  /* A tab opened before the first snapshot landed waits for the retry timer on
+   * a slow phone; fetching here fills it as soon as the tab is asked for. */
+  if (!state.anomaly.snapshot) loadAnomalies();
 });
 
 $("anomaly-search")?.addEventListener("input", (event) => {
