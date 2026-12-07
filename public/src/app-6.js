@@ -273,4 +273,5 @@ function renderAnomalyAll() {
   renderCoverage();
   renderRequirements();
   renderAnomalySource();
+  renderOfficeDirectory();
 }
