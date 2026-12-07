@@ -4,11 +4,13 @@
 
 VIEW_LABEL.field = "LIVE ANOMALIES";
 
-/* The head document ships four nav entries, so the live anomaly view needs its
- * own tab. It is inserted ahead of Method & limits when the head omits it. */
+/* The head document ships the Live anomalies and Field offices tabs. If a
+ * cached head omits the anomaly tab, insert it ahead of Field offices so the
+ * tab order and numbering stay 04 / 05 / 06. */
 function ensureAnomalyTab() {
   const nav = document.querySelector(".primary-nav");
   if (!nav || nav.querySelector('[data-view="field"]')) return;
+  const offices = nav.querySelector('[data-view="offices"]');
   const method = nav.querySelector('[data-view="method"]');
   const button = document.createElement("button");
   button.className = "nav-item";
@@ -16,12 +18,18 @@ function ensureAnomalyTab() {
   button.dataset.view = "field";
   button.innerHTML =
     '<span class="nav-index">04</span><span>Live anomalies</span><span class="nav-count" id="nav-anomaly-count">0</span>';
-  if (method) {
-    const index = method.querySelector(".nav-index");
+  if (offices) {
+    const index = offices.querySelector(".nav-index");
     if (index) index.textContent = "05";
+    nav.insertBefore(button, offices);
+  } else if (method) {
     nav.insertBefore(button, method);
   } else {
     nav.append(button);
+  }
+  if (method) {
+    const index = method.querySelector(".nav-index");
+    if (index) index.textContent = "06";
   }
 }
 
