@@ -62,8 +62,13 @@
 .control-body span { color: #8b958e; font: 8.5px var(--mono); line-height: 1.5; }
 .control-row > .badge { justify-self: start; white-space: nowrap; }
 .metric-value-small { font-size: 22px; }
+.office-grid .office-card { cursor: default; }
+.office-grid .office-card:hover { transform: none; }
 @media (max-width: 640px) {
   .anomaly-due { margin-left: 0; width: 100%; }
   .control-row { grid-template-columns: 1fr; gap: 5px; }
   .control-row > .badge { justify-self: start; }
+}
+@media (max-width: 680px) {
+  .primary-nav { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }

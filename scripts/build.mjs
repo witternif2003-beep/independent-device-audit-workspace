@@ -15,12 +15,12 @@ const BUNDLES = [
   {
     output: "index.html",
     head: path.join(PUBLIC, "index.html"),
-    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-3.html"],
+    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-2d.html", "index-3.html"],
   },
   {
     output: "app.js",
     head: null,
-    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js"],
+    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js", "app-10.js"],
   },
   {
     output: "live.css",
