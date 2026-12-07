@@ -25,7 +25,7 @@ const BUNDLES = [
   {
     output: "live.css",
     head: path.join(PUBLIC, "live.css"),
-    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css"],
+    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css", "live-6.css"],
   },
 ];
 
