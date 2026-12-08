@@ -1,0 +1,106 @@
+        <section class="page-view" id="view-handlers" aria-labelledby="handlers-title" hidden>
+          <div class="us-banner" aria-hidden="true">
+            <span class="us-canton"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></span>
+            <span class="us-banner-note">07 &middot; HANDLER RECORDS &middot; ALL THEATERS</span>
+          </div>
+
+          <div class="marking-strip" role="note" aria-label="Declared marking">
+            <span class="marking-word">UNCLASSIFIED</span><i aria-hidden="true">//</i>
+            <span>ANALYTICAL DRAFT</span><i aria-hidden="true">//</i>
+            <span>NOT AN OFFICIAL RECORD</span><i aria-hidden="true">//</i>
+            <span>NOT FOR OPERATIONAL USE</span>
+            <b>DECLARED EXERCISE LABEL</b>
+          </div>
+
+          <div class="ops-header">
+            <span class="mono-label">OPERATIONAL HEADER</span>
+            <strong>AFRICAN AMERICAN SPECIFIC</strong>
+            <span class="us-stars" aria-hidden="true">★ ★ ★</span>
+            <span>Applied to handler records only &middot; every handler is a fictional exercise persona</span>
+          </div>
+
+          <div class="page-heading heading-grid">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> HANDLER REGISTER / 07</div>
+              <h1 id="handlers-title">Handler records.<br><em>Addendum dossier.</em></h1>
+              <p class="heading-note">The Field mesh addendum, opened for handler records and extended on this tab with operation specifics &mdash; safe house, dead drops and a decrypted plaintext paragraph set for each handler &mdash; plus the industry-standard handler metrics carried across every international theater. The register starts at handler 0001 and fills continuously in batches of 25, each record carrying its own live gate measured on this tick. Every identity, posting, contact and asset line is declared exercise narrative; the electrical-engineering deep dive stays on the Field mesh tab.</p>
+            </div>
+            <div class="heading-side-note">
+              <span class="mono-label">REGISTER</span>
+              <strong id="handler-register">AWAITING REGISTER</strong>
+              <span>0001 &rarr; continuous &middot; batches of 25</span>
+              <button class="text-action" type="button" data-view="method">Read the limits <b aria-hidden="true">&gt;</b></button>
+            </div>
+          </div>
+
+          <div class="us-rule" aria-hidden="true"></div>
+
+          <div class="notice-banner notice-exercise" id="handler-banner">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <div><strong>Declared exercise personas, not people</strong><p>Every handler, codename, date of birth, passport, coordinate, contact, asset and directive is supplied exercise narrative. No real person, passport authority, posting or agency is described, queried or contacted. Only the live gate block is measured.</p></div>
+            <span class="notice-tag">DECLARED</span>
+          </div>
+
+          <div class="metric-grid" aria-label="Handler register summary">
+            <article class="metric-card metric-card-main">
+              <div class="metric-card-top"><span>HANDLERS LOADED</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="handler-count">0</div>
+              <div class="metric-caption">Records in the register window</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>BATCHES</span><span class="metric-glyph amber">02</span></div>
+              <div class="metric-value" id="handler-batches">0</div>
+              <div class="metric-caption">25 records appended per batch</div>
+              <div class="metric-underline amber-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>OPERATING</span><span class="metric-glyph">03</span></div>
+              <div class="metric-value" id="handler-operating">0</div>
+              <div class="metric-caption">Declared status on the record</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>LIVE GATE SEALED</span><span class="metric-glyph red">04</span></div>
+              <div class="metric-value" id="handler-sealed">0</div>
+              <div class="metric-caption">Bound field nodes that passed every gate</div>
+              <div class="metric-underline red-line"></div>
+            </article>
+          </div>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">01 / CONTINUOUS REGISTER &middot; ALL THEATERS</div><h2>Handlers 0001 &rarr;</h2></div>
+              <span class="panel-period" id="handler-stream">AWAITING REGISTER</span>
+            </div>
+            <p class="live-monitor-note">Rows append themselves from the source: batch 1 is 0001&ndash;0025, batch 2 is 0026&ndash;0050, and the register continues while this tab is open. Each row's live columns come from the field node the record is bound to and are re-measured on the 3 s tick.</p>
+            <div class="mesh-controls handler-controls">
+              <input id="handler-search" type="search" placeholder="Filter by handler, codename, name, posting or CVE" aria-label="Filter handler records">
+              <span class="mesh-count" id="handler-filter-count">0 / 0</span>
+            </div>
+            <div class="handler-index" id="handler-index"><div class="chain-empty">Loading handler 0001&hellip;</div></div>
+          </section>
+
+          <section class="panel dossier-panel" id="handler-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">02 / DOSSIER</div><h2>One addendum per handler</h2></div>
+              <span class="panel-period" id="handler-period">SELECT A HANDLER</span>
+            </div>
+            <p class="live-monitor-note">The dossier keeps the Field mesh header block and the live gate measured on this tick, then carries this tab's own declared half: executive summary, operation specifics in decrypted plaintext (safe house, two dead drops, emergency and fallback), the industry-standard handler metrics for its theater, the handler narrative, counterintelligence impact and directives. No electrical-engineering channel model appears here. The live half and the declared half are never merged.</p>
+            <div class="dossier-share" id="handler-share" hidden>
+              <label class="mono-label" for="handler-permalink">HANDLER PERMALINK</label>
+              <div class="dossier-share-row">
+                <textarea id="handler-permalink" rows="2" readonly spellcheck="false" aria-label="Permalink for the selected handler dossier"></textarea>
+              </div>
+              <div class="dossier-share-actions">
+                <button class="text-action" type="button" id="handler-copy">Copy link</button>
+                <button class="text-action" type="button" id="handler-export">Export JSON</button>
+              </div>
+              <p class="dossier-share-note">The link reopens this handler and re-measures its gate on arrival. The export writes the dossier as shown: <code>live</code>, <code>declared</code>, <code>operations</code> and <code>metrics</code> stay separate objects in the file.</p>
+              <span class="dossier-share-status" id="handler-share-status" role="status"></span>
+            </div>
+            <div id="handler-dossier"><div class="chain-empty">Select any handler in the register to open its addendum dossier.</div></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>NOT A GOVERNMENT RECORD</strong><span>The marking above is a declared exercise label reproduced from the supplied narrative. This page is public, holds no classified material, describes no real person and is not operated by, endorsed by or affiliated with any agency.</span></div>
+        </section>
