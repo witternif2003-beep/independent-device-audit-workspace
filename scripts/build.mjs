@@ -15,17 +15,17 @@ const BUNDLES = [
   {
     output: "index.html",
     head: path.join(PUBLIC, "index.html"),
-    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-2d.html", "index-3.html"],
+    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-2d.html", "index-2e.html", "index-3.html"],
   },
   {
     output: "app.js",
     head: null,
-    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js", "app-10.js"],
+    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js", "app-10.js", "app-11.js"],
   },
   {
     output: "live.css",
     head: path.join(PUBLIC, "live.css"),
-    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css", "live-6.css"],
+    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css", "live-6.css", "live-7.css"],
   },
 ];
 
