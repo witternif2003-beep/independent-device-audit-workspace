@@ -4,8 +4,8 @@ import { sendJson, methodNotAllowed } from "../lib/omega/http.mjs";
 export const config = { runtime: "nodejs" };
 
 /**
- * /api/georgia?batch=1     first 25 records (anomalies 0001-0025)
- * /api/georgia?batch=40    last slice (0976-0999)
+ * /api/georgia?batch=1     first 25 counties (anomalies 0001-0025)
+ * /api/georgia?batch=7     last slice (0151-0159)
  * /api/georgia?id=GA-0001  one addendum dossier, dated on the present day
  */
 export default async function handler(request, response) {
@@ -18,7 +18,7 @@ export default async function handler(request, response) {
       if (!Number.isInteger(serial) || serial < 1) {
         return sendJson(response, 400, {
           error: "ANOMALY_ID_REQUIRED",
-          detail: "Pass ?id=GA-0001 for one dossier, or ?batch=1 for the first 25 records.",
+          detail: "Pass ?id=GA-0001 for one dossier, or ?batch=1 for the first 25 counties.",
           georgia_version: GEORGIA_VERSION,
         });
       }
