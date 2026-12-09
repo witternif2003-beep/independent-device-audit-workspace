@@ -25,6 +25,7 @@ const ROUTES = {
   "/api/offices": "./api/offices.js",
   "/api/dossier": "./api/dossier.js",
   "/api/handlers": "./api/handlers.js",
+  "/api/georgia": "./api/georgia.js",
 };
 
 const MIME = {

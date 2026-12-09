@@ -1,55 +1,140 @@
-
         <section class="page-view" id="view-method" aria-labelledby="method-title" hidden>
-          <div class="page-heading narrow-heading">
-            <div class="eyebrow"><span class="eyebrow-rule"></span> METHOD / 06</div>
-            <h1 id="method-title">Show the work.<br><em>State the limits.</em></h1>
-            <p class="heading-note">What each gate proves, what it does not, and which parts of the Omega blueprint are running here versus declared as infrastructure code.</p>
+          <div class="ga-banner" aria-hidden="true">
+            <span class="ga-canton"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></span>
+            <span class="ga-banner-note">06 &middot; ESPIONAGE IN GEORGIA &middot; ALL 159 COUNTIES</span>
           </div>
 
-          <section class="panel rules-panel">
-            <div class="eyebrow">01 / INGEST RULES</div>
-            <div class="rules-grid">
-              <div><span class="rule-code rule-pass">ADMITTED</span><p>HMAC over the canonical packet matches the authority key, the strict schema accepts every field with no extras, the FEC frame returns the exact digest, and the seal is signed by ML-DSA-65.</p></div>
-              <div><span class="rule-code rule-degraded">QUARANTINED</span><p>Any gate fails: signature forgery, schema mutation or an uncorrectable burst. The packet is logged with the executed check and never sealed.</p></div>
-              <div><span class="rule-code rule-fail">REFUSED</span><p>The write gateway refuses all traffic while <code>INGRESS_HMAC_SECRET</code> is unset, and the control plane refuses sealed-path mutation unconditionally.</p></div>
+          <div class="marking-strip" role="note" aria-label="Declared marking">
+            <span class="marking-word">UNCLASSIFIED</span><i aria-hidden="true">//</i>
+            <span>ANALYTICAL DRAFT</span><i aria-hidden="true">//</i>
+            <span>NOT AN OFFICIAL RECORD</span><i aria-hidden="true">//</i>
+            <span>NOT FOR OPERATIONAL USE</span>
+            <b>DECLARED EXERCISE LABEL</b>
+          </div>
+
+          <div class="ga-ops-header">
+            <span class="mono-label">OPERATIONAL HEADER</span>
+            <strong>GEORGIA STATEWIDE ANOMALY REPORT</strong>
+            <span class="ga-stars" aria-hidden="true">★ ★ ★</span>
+            <span>All 159 counties &middot; 25 indicators per dossier &middot; dated on the present day</span>
+          </div>
+
+          <div class="page-heading heading-grid">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> ESPIONAGE IN GEORGIA / 06</div>
+              <h1 id="method-title">Espionage in Georgia.<br><em>Every county in the open.</em></h1>
+              <p class="heading-note">The Georgia statewide anomaly register replaces the old method page. It carries one declared anomaly for each of Georgia's 159 counties, numbered from 0001 in batches of 25. Each addendum dossier holds the reverse engineering of the anomaly, the decrypted plaintext and intercept transcript, and all 25 industry-standard espionage indicators with their authoritative basis &mdash; DoD Directive 5240.06, DoD Instruction 5240.26, 32 CFR Part 117, EO 13526, ICD 704/705, SEAD 3/4/6, NIST SP 800-53 Rev. 5 and its companions, MITRE ATT&amp;CK for ICS, the CISA Insider Threat Mitigation Guide and the NITTF minimum standards. The report date is resolved when the page loads: every record is dated today.</p>
             </div>
-            <div class="formula-box"><code>seal&#8345; = SHA-256( seal&#8345;&#8331;&#8321; &#8214; SHA-256(packet) &#8214; record_id )</code><span>epoch genesis = SHA-256("OMEGA-GENESIS/2" &#8214; epoch &#8214; catalog version)</span></div>
-          </section>
-
-          <div class="method-grid">
-            <section class="panel method-panel">
-              <div class="eyebrow">02 / RUNNING HERE</div>
-              <h2>Applied in this deployment</h2>
-              <ul class="contract-list">
-                <li><span>01</span><div><strong>Live authority ingest</strong><small>CISA KEV catalog, drift-checked against the live feed.</small></div></li>
-                <li><span>02</span><div><strong>FEC codecs</strong><small>LDPC-style sparse frame + Cauchy RS(8+4) erasure recovery, both real and unit-tested.</small></div></li>
-                <li><span>03</span><div><strong>Post-quantum seals</strong><small>ML-DSA-65 signatures and an ML-KEM-768 handshake per snapshot.</small></div></li>
-                <li><span>04</span><div><strong>Chain-sealed ledger</strong><small>Epoch-anchored SHA-256 chain, rebuildable and verifiable by anyone.</small></div></li>
-                <li><span>05</span><div><strong>OMEGA policy engine</strong><small>MFA, dual control, sealed-path refusal and a signed audit chain.</small></div></li>
-              </ul>
-            </section>
-            <section class="panel method-panel">
-              <div class="eyebrow">03 / DECLARED ONLY</div>
-              <h2>Code without credentials</h2>
-              <ul class="contract-list">
-                <li><span>01</span><div><strong>infra/terraform</strong><small>S3 Object Lock, KMS signing key, MSK, Aurora.</small></div></li>
-                <li><span>02</span><div><strong>infra/k8s</strong><small>Tetragon WORM guard, PQC mTLS PeerAuthentication.</small></div></li>
-                <li><span>03</span><div><strong>.github/workflows</strong><small>SLSA provenance, Syft SBOM, Cosign signing.</small></div></li>
-                <li><span>04</span><div><strong>apps/ingress-gateway</strong><small>Rust/Neon FEC offload bridge, not built or loaded.</small></div></li>
-              </ul>
-            </section>
+            <div class="heading-side-note">
+              <span class="mono-label">REPORT DATE</span>
+              <strong id="ga-report-date">RESOLVING</strong>
+              <span id="ga-report-batch">0001 &rarr; 0159 &middot; batches of 25</span>
+              <button class="text-action" type="button" data-view="handlers">Handler records <b aria-hidden="true">&gt;</b></button>
+            </div>
           </div>
 
-          <section class="panel rules-panel">
-            <div class="eyebrow">04 / HONEST LIMITS</div>
-            <h2>What this is not</h2>
-            <div class="method-caveat"><strong>Serverless state.</strong> The seal window is derived from the clock, so it is reproducible and consistent, but there is no durable database: a record is canonical only inside its 512-record epoch. Kafka, WORM storage and Redis are not provisioned.</div>
-            <div class="method-caveat"><strong>FEC performance.</strong> The decoder is hard-decision bit flipping over a small sparse matrix. It corrects a handful of bits, not a noisy satellite channel at line rate; a real URLLC path needs soft-decision LDPC and hardware offload.</div>
-            <div class="method-caveat"><strong>PQC key custody.</strong> Keys are derived from a seed in process memory, so every instance agrees. That is a demo key hierarchy, not an HSM-backed ceremony, and there is no revocation path.</div>
-            <div class="method-caveat"><strong>Authority meaning.</strong> CISA's catalog states that a vulnerability is exploited in the wild; this desk adds no severity claim of its own. EPSS is a forecast from FIRST, shown as context, never as a finding.</div>
+          <div class="ga-rule" aria-hidden="true"></div>
+
+          <div class="notice-banner notice-exercise" id="ga-banner">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <div><strong>Declared exercise anomalies, not incidents</strong><p>Every term, coordinate, intercept, transfer, device and metric observation is declared exercise narrative dated to today. No traffic was intercepted, no bank was queried and no facility reported these events. The indicator set and its sources are real; the observations are not. Only the live gate block is measured.</p></div>
+            <span class="notice-tag">DECLARED</span>
+          </div>
+
+          <div class="metric-grid" aria-label="Georgia register summary">
+            <article class="metric-card metric-card-main">
+              <div class="metric-card-top"><span>ANOMALIES LOADED</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="ga-count">0</div>
+              <div class="metric-caption">Records in the continuous register</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>BATCHES</span><span class="metric-glyph amber">02</span></div>
+              <div class="metric-value" id="ga-batches">0</div>
+              <div class="metric-caption">25 records appended per batch</div>
+              <div class="metric-underline amber-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>COUNTIES COVERED</span><span class="metric-glyph">03</span></div>
+              <div class="metric-value" id="ga-counties">0</div>
+              <div class="metric-caption">Of 159 Georgia counties</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>INDICATORS OBSERVED</span><span class="metric-glyph red">04</span></div>
+              <div class="metric-value" id="ga-observed">0</div>
+              <div class="metric-caption">Across the loaded dossiers, of 25 each</div>
+              <div class="metric-underline red-line"></div>
+            </article>
+          </div>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">01 / STATEWIDE REGISTER &middot; CONTINUOUS</div><h2>Anomalies 0001 &rarr; 0999</h2></div>
+              <span class="panel-period" id="ga-stream" aria-live="polite">AWAITING REGISTER</span>
+            </div>
+            <p class="live-monitor-note">The register is continuous. Batch 1 is 0001&ndash;0025 and each new batch appends 25 more while this tab is open, up to the source ceiling GA-0999. The first 159 records cover every Georgia county; later records cycle the counties with a new case. Rows append without moving your page, and <b>Pause stream</b> stops the append so you can read. The report date is resolved from the server clock each time a batch is fetched.</p>
+            <div class="mesh-controls ga-controls">
+              <input id="ga-search" type="search" placeholder="Filter by county, seat, anomaly, category or CVE" aria-label="Filter Georgia anomalies">
+              <span class="mesh-count" id="ga-filter-count">0 / 0</span>
+              <button class="button button-small" type="button" id="ga-batch-export" disabled>Export batch</button>
+              <button class="button button-small" type="button" id="ga-pause" aria-pressed="false">Pause stream</button>
+            </div>
+            <div id="ga-index" class="ga-index">
+              <div class="chain-empty">Contacting the Georgia register&hellip;</div>
+            </div>
           </section>
 
-          <div class="disclaimer-strip"><strong>NOT A CERTIFIED SYSTEM</strong><span>No external notarisation, no trusted time source, no independent audit. Do not treat this deployment as a compliance artifact.</span></div>
+          <section class="panel" id="ga-dossier-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">02 / ADDENDUM DOSSIER &middot; 25 INDICATORS</div><h2>Anomaly dossier</h2></div>
+              <span class="panel-period" id="ga-period">NO RECORD SELECTED</span>
+            </div>
+            <div id="ga-dossier" class="ga-dossier">
+              <div class="chain-empty">Select any county in the register to open its addendum dossier. Every dossier is dated on the present day and carries the reverse engineering, decrypted plaintext, intercept transcript, all 25 indicators with authoritative sources, and the live gate measured on this tick.</div>
+            </div>
+            <div class="ga-share" id="ga-share" hidden>
+              <label for="ga-permalink">PERMALINK</label>
+              <input id="ga-permalink" type="text" readonly aria-label="Anomaly permalink">
+              <button class="button button-small" type="button" id="ga-copy">Copy link</button>
+              <button class="button button-small" type="button" id="ga-export">Export JSON</button>
+            </div>
+            <p class="ga-share-status" id="ga-share-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">03 / AUTHORITATIVE BASIS</div><h2>Sources for the 25 indicators</h2></div>
+              <span class="panel-period">PUBLISHED FRAMEWORKS</span>
+            </div>
+            <p class="live-monitor-note">The indicator set is drawn from published U.S. Government and MITRE frameworks. Each dossier row carries the specific control or technique it relies on; this panel lists the issuing documents.</p>
+            <div class="ga-sources">
+              <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodd/524006e.pdf" target="_blank" rel="noopener"><b>DoDD 5240.06</b><span>Counterintelligence Awareness and Reporting (CIAR), Change 3, Aug 2020</span></a>
+              <a href="https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodi/524026p.pdf" target="_blank" rel="noopener"><b>DoDI 5240.26</b><span>Countering Espionage, International Terrorism and the CI Insider Threat, Change 3, Dec 2020</span></a>
+              <a href="https://www.ecfr.gov/current/title-32/part-117" target="_blank" rel="noopener"><b>32 CFR 117</b><span>National Industrial Security Program Operating Manual (NISPOM)</span></a>
+              <a href="https://www.archives.gov/isoo/policy-documents/cnsi-eo.html" target="_blank" rel="noopener"><b>EO 13526</b><span>Classified National Security Information, 75 FR 707</span></a>
+              <a href="https://www.dni.gov/files/documents/ICD/ICD-704-Personnel-Security-Standards-and-Procedures-for-Access-to-SCI-2018-06-20.pdf" target="_blank" rel="noopener"><b>ICD 704</b><span>Personnel security standards for SCI eligibility</span></a>
+              <a href="https://www.dni.gov/files/documents/ICD/ICD-705-SCIFs.pdf" target="_blank" rel="noopener"><b>ICD 705</b><span>Sensitive Compartmented Information Facilities</span></a>
+              <a href="https://www.dni.gov/files/NCSC/documents/Regulations/SEAD-3-Reporting-U.pdf" target="_blank" rel="noopener"><b>SEAD 3</b><span>Reporting requirements for cleared personnel</span></a>
+              <a href="https://www.dni.gov/files/NCSC/documents/Regulations/SEAD-4-Adjudicative-Guidelines-U.pdf" target="_blank" rel="noopener"><b>SEAD 4</b><span>National Security Adjudicative Guidelines</span></a>
+              <a href="https://www.dni.gov/files/NCSC/documents/Regulations/SEAD-6-continuous-evaluation-U.pdf" target="_blank" rel="noopener"><b>SEAD 6</b><span>Continuous Evaluation</span></a>
+              <a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final" target="_blank" rel="noopener"><b>NIST SP 800-53r5</b><span>AU-6, SI-4, AC-6, AC-7, AU-9, CM-7, SC-7, SC-8, IR-4, MP-6</span></a>
+              <a href="https://csrc.nist.gov/pubs/sp/800/92/final" target="_blank" rel="noopener"><b>NIST SP 800-92</b><span>Guide to Computer Security Log Management</span></a>
+              <a href="https://csrc.nist.gov/pubs/sp/800/171/r3/final" target="_blank" rel="noopener"><b>NIST SP 800-171r3</b><span>Protecting Controlled Unclassified Information</span></a>
+              <a href="https://csrc.nist.gov/pubs/sp/800/82/r3/final" target="_blank" rel="noopener"><b>NIST SP 800-82r3</b><span>Guide to Operational Technology Security</span></a>
+              <a href="https://csrc.nist.gov/pubs/sp/800/61/r3/final" target="_blank" rel="noopener"><b>NIST SP 800-61r3</b><span>Incident Response Recommendations</span></a>
+              <a href="https://attack.mitre.org/techniques/T0882" target="_blank" rel="noopener"><b>ATT&amp;CK T0882</b><span>Theft of Operational Information (ICS)</span></a>
+              <a href="https://attack.mitre.org/techniques/T1041" target="_blank" rel="noopener"><b>ATT&amp;CK T1041</b><span>Exfiltration Over C2 Channel</span></a>
+              <a href="https://attack.mitre.org/techniques/T1071" target="_blank" rel="noopener"><b>ATT&amp;CK T1071</b><span>Application Layer Protocol</span></a>
+              <a href="https://attack.mitre.org/techniques/T1020" target="_blank" rel="noopener"><b>ATT&amp;CK T1020</b><span>Automated Exfiltration</span></a>
+              <a href="https://attack.mitre.org/techniques/T1567" target="_blank" rel="noopener"><b>ATT&amp;CK T1567</b><span>Exfiltration Over Web Service</span></a>
+              <a href="https://www.cisa.gov/resources-tools/resources/insider-threat-mitigation-guide" target="_blank" rel="noopener"><b>CISA ITMG</b><span>Insider Threat Mitigation Guide, 2026 edition</span></a>
+              <a href="https://www.dni.gov/files/NCSC/documents/nittf/National_Insider_Threat_Policy__Minimum_Standards.pdf" target="_blank" rel="noopener"><b>NITTF</b><span>National Insider Threat Policy and Minimum Standards</span></a>
+              <a href="https://www.cisa.gov/stopransomware/ransomware-guide" target="_blank" rel="noopener"><b>#StopRansomware</b><span>Joint guide v3.0, CISA / FBI / NSA / MS-ISAC</span></a>
+            </div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>DECLARED EXERCISE</strong><span>County names, seats and centroids are public authority data (U.S. Census Bureau 2023 Gazetteer). The anomalies, people, intercepts, transfers and metric observations are synthetic. This desk is not operated by, endorsed by or affiliated with DoD, ODNI, NIST, CISA or MITRE.</span></div>
         </section>
 
         <footer class="page-footer"><span>INTEGRITY DESK <i>|</i> OMEGA LIVE FABRIC</span><span id="footer-time">FEED CONNECTING</span></footer>
