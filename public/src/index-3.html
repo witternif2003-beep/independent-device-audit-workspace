@@ -1,7 +1,7 @@
         <section class="page-view" id="view-method" aria-labelledby="method-title" hidden>
           <div class="ga-banner" aria-hidden="true">
             <span class="ga-canton"><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b><b>★</b></span>
-            <span class="ga-banner-note">06 &middot; ESPIONAGE IN GEORGIA &middot; ALL 159 COUNTIES</span>
+            <span class="ga-banner-note">06 &middot; GEORGIA LAW ENFORCEMENT &middot; ALL 159 COUNTIES</span>
           </div>
 
           <div class="marking-strip" role="note" aria-label="Declared marking">
@@ -16,19 +16,19 @@
             <span class="mono-label">OPERATIONAL HEADER</span>
             <strong>GEORGIA STATEWIDE ANOMALY REPORT</strong>
             <span class="ga-stars" aria-hidden="true">★ ★ ★</span>
-            <span>All 159 counties &middot; 25 indicators per dossier &middot; dated on the present day</span>
+            <span>All 159 counties &middot; sheriff, police, state and military police &middot; 25 indicators per dossier &middot; no ceiling</span>
           </div>
 
           <div class="page-heading heading-grid">
             <div>
               <div class="eyebrow"><span class="eyebrow-rule"></span> ESPIONAGE IN GEORGIA / 06</div>
               <h1 id="method-title">Espionage in Georgia.<br><em>Every county in the open.</em></h1>
-              <p class="heading-note">The Georgia statewide anomaly register replaces the old method page. It carries one declared anomaly for each of Georgia's 159 counties, numbered from 0001 in batches of 25. Each addendum dossier holds the reverse engineering of the anomaly, the decrypted plaintext and intercept transcript, and all 25 industry-standard espionage indicators with their authoritative basis &mdash; DoD Directive 5240.06, DoD Instruction 5240.26, 32 CFR Part 117, EO 13526, ICD 704/705, SEAD 3/4/6, NIST SP 800-53 Rev. 5 and its companions, MITRE ATT&amp;CK for ICS, the CISA Insider Threat Mitigation Guide and the NITTF minimum standards. The report date is resolved when the page loads: every record is dated today.</p>
+              <p class="heading-note">The Georgia statewide anomaly register replaces the old method page. It covers Georgia law enforcement in all 159 counties: every county sheriff's office, the police department in each county seat, two state offices (a Georgia Bureau of Investigation field office and a Georgia State Patrol post), and a military police element that operates in the county &mdash; an installation military police unit where a DoD base is present, a National Guard military police detachment elsewhere. That is 795 jurisdictions, each with its own addendum dossier and all 25 industry-standard espionage indicators with their authoritative basis &mdash; DoD Directive 5240.06, DoD Instruction 5240.26, 32 CFR Part 117, EO 13526, ICD 704/705, SEAD 3/4/6, NIST SP 800-53 Rev. 5 and its companions, MITRE ATT&amp;CK for ICS, the CISA Insider Threat Mitigation Guide and the NITTF minimum standards. There is no ceiling: the register keeps appending, and after every jurisdiction is covered the list cycles with a new case. The report date is resolved when the page loads: every record is dated today.</p>
             </div>
             <div class="heading-side-note">
               <span class="mono-label">REPORT DATE</span>
               <strong id="ga-report-date">RESOLVING</strong>
-              <span id="ga-report-batch">0001 &rarr; 0159 &middot; batches of 25</span>
+              <span id="ga-report-batch">CONTINUOUS &middot; NO CEILING</span>
               <button class="text-action" type="button" data-view="handlers">Handler records <b aria-hidden="true">&gt;</b></button>
             </div>
           </div>
@@ -37,7 +37,7 @@
 
           <div class="notice-banner notice-exercise" id="ga-banner">
             <span class="notice-icon" aria-hidden="true">i</span>
-            <div><strong>Declared exercise anomalies, not incidents</strong><p>Every term, coordinate, intercept, transfer, device and metric observation is declared exercise narrative dated to today. No traffic was intercepted, no bank was queried and no facility reported these events. The indicator set and its sources are real; the observations are not. Only the live gate block is measured.</p></div>
+            <div><strong>Declared exercise anomalies, not incidents</strong><p>Every office name, coordinate, intercept, transfer, device and metric observation is declared exercise narrative dated to today. No traffic was intercepted, no bank was queried and no agency reported these events. The jurisdictions and the indicator set are real; the anomalies are not. Only the live detection gate is measured.</p></div>
             <span class="notice-tag">DECLARED</span>
           </div>
 
@@ -70,16 +70,24 @@
 
           <section class="panel">
             <div class="panel-heading">
-              <div><div class="eyebrow">01 / STATEWIDE REGISTER &middot; CONTINUOUS</div><h2>Anomalies 0001 &rarr; 0999</h2></div>
+              <div><div class="eyebrow">01 / STATEWIDE REGISTER &middot; CONTINUOUS</div><h2>Anomalies 0001 &rarr; no ceiling</h2></div>
               <span class="panel-period" id="ga-stream" aria-live="polite">AWAITING REGISTER</span>
             </div>
-            <p class="live-monitor-note">The register is continuous. Batch 1 is 0001&ndash;0025 and each new batch appends 25 more while this tab is open, up to the source ceiling GA-0999. The first 159 records cover every Georgia county; later records cycle the counties with a new case. Rows append without moving your page, and <b>Pause stream</b> stops the append so you can read. The report date is resolved from the server clock each time a batch is fetched.</p>
+            <p class="live-monitor-note">The register has no ceiling. Batch 1 is 0001&ndash;0025 and each new batch appends 25 more while this tab is open. Records 0001&ndash;0795 cover every jurisdiction once: each county's sheriff's office, its seat police department, its GBI field office and State Patrol post, and its military police element. After that the list cycles and each office returns with a new case. Rows append without moving your page, and <b>Pause stream</b> stops the append so you can read. The report date is resolved from the server clock each time a batch is fetched.</p>
             <div class="mesh-controls ga-controls">
-              <input id="ga-search" type="search" placeholder="Filter by county, seat, anomaly, category or CVE" aria-label="Filter Georgia anomalies">
+              <input id="ga-search" type="search" placeholder="Filter by county, office, anomaly, category or CVE" aria-label="Filter Georgia anomalies">
+              <select id="ga-type" aria-label="Filter by jurisdiction type">
+                <option value="ALL">All jurisdictions</option>
+                <option value="SHERIFF">Sheriff's offices</option>
+                <option value="POLICE">Police departments</option>
+                <option value="STATE">State agencies</option>
+                <option value="MILITARY">Military police</option>
+              </select>
               <span class="mesh-count" id="ga-filter-count">0 / 0</span>
               <button class="button button-small" type="button" id="ga-batch-export" disabled>Export batch</button>
               <button class="button button-small" type="button" id="ga-pause" aria-pressed="false">Pause stream</button>
             </div>
+            <p class="ga-coverage" id="ga-coverage">Coverage resolves as the register loads.</p>
             <div id="ga-index" class="ga-index">
               <div class="chain-empty">Contacting the Georgia register&hellip;</div>
             </div>
@@ -91,7 +99,7 @@
               <span class="panel-period" id="ga-period">NO RECORD SELECTED</span>
             </div>
             <div id="ga-dossier" class="ga-dossier">
-              <div class="chain-empty">Select any county in the register to open its addendum dossier. Every dossier is dated on the present day and carries the reverse engineering, decrypted plaintext, intercept transcript, all 25 indicators with authoritative sources, and the live gate measured on this tick.</div>
+              <div class="chain-empty">Select any county in the register to open its addendum dossier. Every dossier is dated on the present day and carries the jurisdiction, the reverse engineering, decrypted plaintext, intercept transcript, all 25 indicators with authoritative sources, and the live detection gate measured on this tick.</div>
             </div>
             <div class="ga-share" id="ga-share" hidden>
               <label for="ga-permalink">PERMALINK</label>
@@ -134,7 +142,7 @@
             </div>
           </section>
 
-          <div class="disclaimer-strip"><strong>DECLARED EXERCISE</strong><span>County names, seats and centroids are public authority data (U.S. Census Bureau 2023 Gazetteer). The anomalies, people, intercepts, transfers and metric observations are synthetic. This desk is not operated by, endorsed by or affiliated with DoD, ODNI, NIST, CISA or MITRE.</span></div>
+          <div class="disclaimer-strip"><strong>DECLARED EXERCISE</strong><span>County names, seats, centroids and the presence of a DoD installation are public authority data (U.S. Census Bureau 2023 Gazetteer). The offices, anomalies, people, intercepts, transfers and metric observations are synthetic exercise records. This desk is not operated by, endorsed by or affiliated with any sheriff's office, police department, the GBI, the Georgia State Patrol, the Georgia National Guard, DoD, ODNI, NIST, CISA or MITRE.</span></div>
         </section>
 
         <footer class="page-footer"><span>INTEGRITY DESK <i>|</i> OMEGA LIVE FABRIC</span><span id="footer-time">FEED CONNECTING</span></footer>

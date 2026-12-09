@@ -1,11 +1,11 @@
-import { georgiaBatch, georgiaDossier, GEORGIA_BATCH_SIZE, GEORGIA_MAX, GEORGIA_VERSION } from "../lib/omega/georgia.mjs";
+import { georgiaBatch, georgiaDossier, GEORGIA_ENTITY_TOTAL, GEORGIA_VERSION } from "../lib/omega/georgia.mjs";
 import { sendJson, methodNotAllowed } from "../lib/omega/http.mjs";
 
 export const config = { runtime: "nodejs" };
 
 /**
- * /api/georgia?batch=1     first 25 counties (anomalies 0001-0025)
- * /api/georgia?batch=7     last slice (0151-0159)
+ * /api/georgia?batch=1     first 25 anomalies (0001-0025), no ceiling
+ * /api/georgia?batch=40    anomalies 0976-1000, still appending
  * /api/georgia?id=GA-0001  one addendum dossier, dated on the present day
  */
 export default async function handler(request, response) {
@@ -27,7 +27,8 @@ export default async function handler(request, response) {
         return sendJson(response, 404, {
           error: "ANOMALY_NOT_IN_REGISTER",
           anomaly_id: `GA-${String(serial).padStart(4, "0")}`,
-          source_ceiling: GEORGIA_MAX,
+          entity_total: GEORGIA_ENTITY_TOTAL,
+          source_ceiling: null,
         });
       }
       return sendJson(response, 200, payload);
