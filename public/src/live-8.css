@@ -303,6 +303,21 @@
   color: #fff;
 }
 
+#view-method .ga-controls select {
+  padding: 6px 8px;
+  border: 1px solid #e2dccb;
+  background: #fff;
+  color: #2c3a3f;
+  font: 9px var(--mono);
+}
+#view-method .ga-coverage {
+  margin: 8px 0 0;
+  color: #4f5470;
+  font: 9.5px var(--mono);
+  line-height: 1.6;
+}
+#view-method .dossier-jurisdiction { margin-top: 10px; }
+
 @media (max-width: 900px) {
   #view-method .ga-index { grid-template-columns: minmax(0, 1fr); max-height: 380px; }
 }
