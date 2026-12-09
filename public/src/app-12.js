@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------- */
 /* Operation specifics: Georgia statewide anomaly register           */
-/* One record per county, 25 indicators per dossier, dated today.    */
+/* One jurisdiction per record, 25 indicators per dossier, today.    */
 /* ---------------------------------------------------------------- */
 
 VIEW_LABEL.method = "ESPIONAGE IN GEORGIA";
@@ -8,9 +8,11 @@ VIEW_LABEL.method = "ESPIONAGE IN GEORGIA";
 state.georgia = state.georgia ?? {
   rows: [],
   batch: 0,
-  total: 40,
+  total: null,
   countyTotal: 159,
-  ceiling: 999,
+  entityTotal: 795,
+  ceiling: null,
+  type: "ALL",
   paused: false,
   seq: null,
   query: "",
@@ -26,7 +28,7 @@ state.georgia = state.georgia ?? {
 const GA_AUTOLOAD_MS = 3000;
 const GA_BATCH = 25;
 const GA_EMPTY =
-  "Select any record in the register to open its addendum dossier. Every dossier is dated on the present day and carries the reverse engineering, decrypted plaintext, intercept transcript, all 25 indicators with authoritative sources, and the live gate measured on this tick.";
+  "Select any record in the register to open its addendum dossier. Every dossier belongs to one Georgia law enforcement jurisdiction — a county sheriff's office, a police department, a state office or a military police element — is dated on the present day, and carries the reverse engineering, decrypted plaintext, intercept transcript, all 25 indicators with authoritative sources, and the live detection gate measured on this tick.";
 
 function gaText(id, value) {
   const node = $(id);
@@ -66,9 +68,12 @@ function gaStatus(message) {
 
 function filteredAnomalies() {
   const query = state.georgia.query.trim().toLowerCase();
-  if (!query) return state.georgia.rows;
-  return state.georgia.rows.filter((row) =>
-    `${row.anomaly_id} ${row.county} ${row.seat} ${row.term} ${row.category} ${row.cve ?? ""} ${row.status}`
+  const typed = state.georgia.type === "ALL"
+    ? state.georgia.rows
+    : state.georgia.rows.filter((row) => row.entity_type === state.georgia.type);
+  if (!query) return typed;
+  return typed.filter((row) =>
+    `${row.anomaly_id} ${row.county} ${row.seat} ${row.entity ?? ""} ${row.entity_type ?? ""} ${row.jurisdiction ?? ""} ${row.term} ${row.category} ${row.cve ?? ""} ${row.status}`
       .toLowerCase()
       .includes(query),
   );
@@ -82,9 +87,9 @@ function gaRowHtml(row) {
     : `<span class="badge is-clear">${esc(row.state ?? "AWAITING")}</span>`;
   return `<button class="ga-index-row${selected ? " is-selected" : ""}" type="button" data-anomaly="${esc(row.anomaly_id)}" aria-pressed="${selected}">
     <span class="gir-id">${esc(row.anomaly_id)}</span>
-    <span class="gir-county">${esc(row.county)} Co.</span>
+    <span class="gir-county">${esc(row.county)} Co. &middot; ${esc(row.entity_type ?? "DEPT")}</span>
     <span class="gir-term">${esc(row.term)}</span>
-    <span class="gir-meta">${esc(row.category)} &middot; ${esc(row.observed)}/25 observed &middot; ${esc(row.status)}</span>
+    <span class="gir-meta">${esc(row.entity ?? row.seat)} &middot; ${esc(row.category)} &middot; ${esc(row.observed)}/25 observed &middot; ${esc(row.status)}</span>
     <span class="gir-live">${badge}<code>${esc(quarantined ? "frame refused" : row.cve ?? "\u2014")}</code>${quarantined ? "" : ` <b>${esc(row.score ?? "\u2014")}</b>`}</span>
   </button>`;
 }
@@ -98,20 +103,24 @@ function renderGaMetrics() {
   const exportButton = $("ga-batch-export");
   if (exportButton) exportButton.disabled = rows.length === 0;
   gaText("ga-filter-count", `${filteredAnomalies().length} / ${rows.length}`);
-  const ceiling = gaPad(state.georgia.ceiling, 4);
   gaText(
     "ga-stream",
     state.georgia.batch
-      ? `${state.georgia.paused ? "PAUSED" : "CONTINUOUS"} \u00b7 ${rows.length} LOADED \u00b7 CEILING GA-${ceiling} \u00b7 SEQ ${state.georgia.seq ?? "\u2014"}`
+      ? `${state.georgia.paused ? "PAUSED" : "CONTINUOUS"} \u00b7 ${rows.length} LOADED \u00b7 NO CEILING \u00b7 SEQ ${state.georgia.seq ?? "\u2014"}`
       : "AWAITING REGISTER",
   );
   if (state.georgia.batch) {
     gaText("ga-report-date", state.georgia.date ?? "TODAY");
     gaText(
       "ga-report-batch",
-      `CONTINUOUS \u2192 GA-${ceiling} \u00b7 BATCH ${gaPad(state.georgia.batch, 2)} OF ${state.georgia.total}`,
+      `CONTINUOUS \u00b7 NO CEILING \u00b7 BATCH ${gaPad(state.georgia.batch, 2)}`,
     );
   }
+  const countOf = (type) => new Set(rows.filter((row) => row.entity_type === type).map((row) => row.entity)).size;
+  gaText(
+    "ga-coverage",
+    `${countOf("SHERIFF")} sheriff's offices \u00b7 ${countOf("POLICE")} police departments \u00b7 ${countOf("STATE")} state offices \u00b7 ${countOf("MILITARY")} military police elements \u00b7 ${new Set(rows.map((row) => row.county)).size} of ${state.georgia.countyTotal} counties loaded`,
+  );
 }
 
 function renderGaIndex() {
@@ -120,7 +129,7 @@ function renderGaIndex() {
   const rows = filteredAnomalies();
   target.innerHTML = rows.length
     ? rows.map(gaRowHtml).join("")
-    : `<div class="chain-empty">No county matches this filter.</div>`;
+    : `<div class="chain-empty">No jurisdiction matches this filter.</div>`;
   renderGaMetrics();
 }
 
@@ -163,9 +172,9 @@ async function loadGaBatch(batch) {
   const added = payload.anomalies.filter((row) => !seen.has(row.anomaly_id));
   state.georgia.rows = [...state.georgia.rows, ...added];
   state.georgia.batch = Math.max(state.georgia.batch, index);
-  state.georgia.total = payload.batch_total ?? state.georgia.total;
+  state.georgia.total = payload.batch_total ?? null;
   state.georgia.countyTotal = payload.county_total ?? state.georgia.countyTotal;
-  state.georgia.ceiling = payload.source_ceiling ?? state.georgia.ceiling;
+  state.georgia.entityTotal = payload.entity_total ?? state.georgia.entityTotal;
   state.georgia.seq = payload.seq;
   state.georgia.date = payload.report_date;
   /* Appending must not move the reader. The window offset and the register's
@@ -303,10 +312,32 @@ function gaDossierHtml(payload) {
         <p class="dossier-mark-note">${esc(header.marking_note)}</p>
       </div>
 
+      <section class="dossier-jurisdiction">
+        <div class="dossier-live-head"><span>JURISDICTION \u00b7 ${esc(record.entity?.type ?? "OFFICE")}</span><span class="dossier-live-tag">${esc(record.entity?.licence ?? "\u2014")}</span></div>
+        <div class="dossier-kv">${renderKv([
+          ["Office", record.entity?.name ?? record.seat],
+          ["Jurisdiction", record.entity?.jurisdiction ?? record.county],
+          ["Authority", record.entity?.authority ?? "\u2014"],
+          ["Coordinates", record.entity ? `${record.entity.coordinates[0]}, ${record.entity.coordinates[1]}` : "\u2014"],
+          ["Cycle", `${record.cycle ?? 1} \u2014 every jurisdiction is revisited with a new case`],
+        ])}</div>
+      </section>
+
       <section class="dossier-live">
         <div class="dossier-live-head"><span>LIVE GATE · MEASURED THIS TICK</span><span class="dossier-live-tag">${esc(payload.profile_basis)}</span></div>
         <div class="dossier-kv">${renderKv(liveRows)}</div>
-        <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any county office or its hardware.</p>
+        <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any office or its hardware.</p>
+      </section>
+
+      <section class="dossier-live">
+        <div class="dossier-live-head"><span>DETECTION SOURCE · LIVE CATALOG</span><span class="dossier-live-tag">MEASURED</span></div>
+        <div class="dossier-kv">${renderKv([
+          ["Source", payload.detection?.source ?? "—"],
+          ["Advisory", `<code>${esc(payload.detection?.advisory ?? "—")}</code>`],
+          ["Vendor / product", esc(payload.detection ? `${payload.detection.vendor} — ${payload.detection.product}` : "—")],
+          ["Detected", esc(payload.detection?.detected_at ?? "—")],
+        ])}</div>
+        <p class="dossier-foot">${esc(payload.detection?.basis ?? "")}</p>
       </section>
 
       <section class="dossier-declared">
@@ -362,7 +393,7 @@ function gaDossierHtml(payload) {
 
         <h4>8. Charges, chain and forensic methodology</h4>
         <p class="dossier-p">Declared federal charges on the record: ${record.charges.map((charge) => `<b>${esc(charge)}</b>`).join("; ")}.</p>
-        <p class="dossier-p">Case chain: ${esc(record.chain)} · Codename ${esc(record.codename)} · Batch ${esc(record.batch)} of ${esc(record.batch_total)}. These are exercise fields, not a charging decision or a court record.</p>
+        <p class="dossier-p">Case chain: ${esc(record.chain)} · Codename ${esc(record.codename)} · Cycle ${esc(record.cycle)}. These are exercise fields, not a charging decision or a court record.</p>
         <ol class="dossier-list dossier-ordered">${record.forensic_methodology.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
 
         <p class="dossier-foot">${esc(payload.note)}</p>
@@ -455,7 +486,7 @@ function gaExportFile(payload, id, permalink) {
     tick_seq: payload.seq,
     separation: {
       live: "measured by this desk on this tick: CISA KEV advisory, EPSS, FEC round trip, ML-DSA-65 seal",
-      declared: "declared exercise narrative; unvalidated; not a finding about any person, county office or facility",
+      declared: "declared exercise narrative; unvalidated; not a finding about any person, office or facility",
       engineering: "declared reverse-engineering block; exercise values, not a real analysis of real firmware",
       metrics: "all 25 published indicators with their authoritative basis; the observations attached to them are declared",
       rule: "`live`, `declared`, `record.reverse_engineering` and `record.metrics` stay separate objects and are never merged.",
@@ -506,11 +537,13 @@ function exportGaBatch() {
       batch,
       batch_total: state.georgia.total,
       county_total: state.georgia.countyTotal,
-      source_ceiling: state.georgia.ceiling,
+      source_ceiling: null,
+      no_ceiling: true,
+      entity_total: state.georgia.entityTotal,
       metrics_per_dossier: 25,
       loaded: rows.length,
       source: new URL("/api/georgia?batch=1", window.location.origin).toString(),
-      note: "Declared exercise register. County names and seats are public data; the anomalies, people, intercepts, transfers and metric observations are synthetic and dated to the report date.",
+      note: "Declared exercise register. County names and seats are public data; the jurisdictions, anomalies, people, intercepts, transfers and metric observations are synthetic and dated to the report date.",
       anomalies: rows,
     };
     const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json;charset=utf-8" });
@@ -523,7 +556,7 @@ function exportGaBatch() {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    gaStatus(`Exported batch ${batch} \u2014 ${rows.length} counties, dated ${state.georgia.date ?? "today"}.`);
+    gaStatus(`Exported batch ${batch} \u2014 ${rows.length} records, dated ${state.georgia.date ?? "today"}.`);
   } catch (error) {
     gaStatus(`Batch export failed: ${error.message}. The register is unchanged; try again.`);
   }
@@ -567,7 +600,6 @@ function scheduleGaBatch() {
   clearTimeout(state.georgia.timer);
   state.georgia.timer = null;
   if (!state.georgia.started || !gaViewVisible() || state.georgia.paused) return;
-  if (state.georgia.batch >= state.georgia.total) return;
   state.georgia.timer = setTimeout(async () => {
     state.georgia.timer = null;
     await loadGaBatch(state.georgia.batch + 1);
@@ -623,6 +655,11 @@ document.addEventListener("click", (event) => {
 
 $("ga-search")?.addEventListener("input", (event) => {
   state.georgia.query = event.target.value;
+  renderGaIndex();
+});
+
+$("ga-type")?.addEventListener("change", (event) => {
+  state.georgia.type = event.target.value;
   renderGaIndex();
 });
 
