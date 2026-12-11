@@ -169,7 +169,7 @@ function renderGfIndex() {
   const rows = filteredFinance();
   target.innerHTML = rows.length
     ? rows.map(gfRowHtml).join("")
-    : `<div class="chain-empty">No household matches this filter.</div>`;
+    : `<div class="chain-empty">No record matches this filter.</div>`;
   renderGfMetrics();
 }
 

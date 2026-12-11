@@ -70,7 +70,7 @@ async function copyGfPermalink() {
   }
   gfStatus(
     copied
-      ? "Permalink copied \u2014 opening it selects this household on its next measured tick."
+      ? "Permalink copied \u2014 opening it selects this record on its next measured tick."
       : "The browser blocked the copy; the permalink above is selected, copy it from there.",
   );
 }
@@ -108,13 +108,13 @@ function exportGfBatch() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `integrity-desk-georgia-household-finance-batch-${batch}-${date}.json`;
+    anchor.download = `integrity-desk-georgia-finance-batch-${batch}-${date}.json`;
     anchor.rel = "noopener";
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    gfStatus(`Exported batch ${batch} \u2014 ${rows.length} households, dated ${state.finance.date ?? "today"}.`);
+    gfStatus(`Exported batch ${batch} \u2014 ${rows.length} records, dated ${state.finance.date ?? "today"}.`);
   } catch (error) {
     gfStatus(`Batch export failed: ${error.message}. The register is unchanged; try again.`);
   }
@@ -146,7 +146,7 @@ function exportGf() {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `integrity-desk-${id}-georgia-household-finance-${payload.header?.addendum ?? "?"}.json`;
+    anchor.download = `integrity-desk-${id}-georgia-finance-${payload.header?.addendum ?? "?"}.json`;
     anchor.rel = "noopener";
     document.body.append(anchor);
     anchor.click();
