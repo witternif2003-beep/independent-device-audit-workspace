@@ -1,0 +1,444 @@
+/* ---------------------------------------------------------------- */
+/* Operation specifics: Georgia finance register                     */
+/* Every selector is scoped to #view-treasury or its own nav item,   */
+/* so no other tab changes.                                          */
+/* ---------------------------------------------------------------- */
+
+#view-treasury {
+  --gf-red: #b22234;
+  --gf-navy: #26304f;
+  --gf-gold: #a67c00;
+  --gf-cream: #fffaf1;
+  --gf-line: #e6dccb;
+  --gf-star: #ffd9de;
+}
+
+#view-treasury .gf-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 38px;
+  margin-top: 16px;
+  overflow: hidden;
+  border: 1px solid var(--gf-line);
+  background: repeating-linear-gradient(180deg, var(--gf-red) 0 3px, #fff 3px 6px);
+}
+#view-treasury .gf-canton {
+  display: grid;
+  flex: 0 0 126px;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 3px 6px;
+  align-self: stretch;
+  width: 126px;
+  padding: 0 9px;
+  background: var(--gf-navy);
+  color: #fff;
+  font: 8px var(--mono);
+  line-height: 1;
+}
+#view-treasury .gf-canton b { font-weight: 400; opacity: .96; }
+#view-treasury .gf-banner-note {
+  margin-left: auto;
+  margin-right: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--gf-line);
+  background: rgba(255, 250, 241, .95);
+  color: var(--gf-navy);
+  font: 8px var(--mono);
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+#view-treasury .gf-rule {
+  height: 4px;
+  margin-top: 16px;
+  background: repeating-linear-gradient(90deg, var(--gf-red) 0 26px, #f1e8da 26px 52px, var(--gf-navy) 52px 78px);
+}
+#view-treasury h1 em { color: var(--gf-red); }
+#view-treasury .marking-strip {
+  border-color: var(--gf-line);
+  border-left: 3px solid var(--gf-red);
+  background: var(--gf-cream);
+}
+#view-treasury .marking-strip .marking-word { color: var(--gf-navy); }
+#view-treasury .marking-strip b {
+  border-color: #e8c9cd;
+  background: #fdf2f3;
+  color: var(--gf-red);
+}
+#view-treasury .gf-ops-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 9px 12px;
+  border: 1px solid #1f2740;
+  background: var(--gf-navy);
+}
+#view-treasury .gf-ops-header .mono-label { color: #ced1ee; }
+#view-treasury .gf-ops-header strong { color: #fff; font: 11px var(--mono); letter-spacing: .1em; }
+#view-treasury .gf-ops-header > span:last-child { color: #c3c6e6; font-size: 9px; }
+#view-treasury .gf-stars { color: var(--gf-star); font: 9px var(--mono); letter-spacing: .28em; }
+
+#view-treasury .metric-card {
+  border-color: var(--gf-line);
+  border-top: 3px solid var(--gf-navy);
+  background: var(--gf-cream);
+}
+#view-treasury .metric-card-main { border-top-color: var(--gf-red); background: #f2f3fb; }
+#view-treasury .metric-value { color: var(--gf-navy); }
+#view-treasury .metric-card-main .metric-value { color: var(--gf-red); }
+#view-treasury .metric-underline { background: var(--gf-red); }
+#view-treasury .metric-underline.amber-line { background: var(--gf-navy); }
+#view-treasury .metric-underline.red-line { background: var(--gf-gold); }
+
+#view-treasury .panel { border-color: var(--gf-line); background: #fffdf8; }
+#view-treasury .eyebrow { color: #6b7092; }
+#view-treasury .eyebrow-rule { width: 26px; background: linear-gradient(90deg, var(--gf-red) 0 50%, var(--gf-navy) 50%); }
+#view-treasury .panel-heading h2::before {
+  content: "★";
+  margin-right: 7px;
+  color: var(--gf-red);
+  font-size: 12px;
+  vertical-align: 2px;
+}
+
+#view-treasury .gf-controls { align-items: center; }
+#view-treasury .gf-controls select {
+  padding: 6px 8px;
+  border: 1px solid #e2dccb;
+  background: #fff;
+  color: #2c3a3f;
+  font: 9px var(--mono);
+}
+
+#view-treasury .gf-index {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 4px;
+  margin: 12px 0 4px;
+  max-height: 460px;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+}
+#view-treasury .gf-index-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 9px 10px;
+  border: 1px solid #efe6d8;
+  background: #fffdf8;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#view-treasury .gf-index-row:hover { border-color: #d9c3c7; background: #fdf5f4; }
+#view-treasury .gf-index-row.is-selected { border-color: var(--gf-navy); box-shadow: inset 0 0 0 1px #b9bade; background: #f4f5fc; }
+#view-treasury .gf-index-row:focus-visible { outline: 2px solid var(--gf-navy); outline-offset: 2px; }
+#view-treasury .gir-id { color: #5c6a72; font: 9px var(--mono); letter-spacing: .06em; }
+#view-treasury .gir-county { color: var(--gf-red); font: 9px var(--mono); letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#view-treasury .gir-term { grid-column: 1 / -1; color: #24302f; font-size: 11.5px; font-weight: 620; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#view-treasury .gir-meta { grid-column: 1 / -1; color: #4f5470; font: 9.5px var(--mono); line-height: 1.45; }
+#view-treasury .gir-live {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b958e;
+  font: 9px var(--mono);
+  letter-spacing: .04em;
+}
+#view-treasury .gir-live code { color: var(--gf-navy); font: 9px var(--mono); }
+#view-treasury .gir-live b { color: #39463a; font: 10px var(--mono); }
+
+#view-treasury .gf-coverage {
+  margin: 8px 0 0;
+  color: #4f5470;
+  font: 9.5px var(--mono);
+  line-height: 1.6;
+}
+
+/* Dossier ------------------------------------------------------- */
+
+#view-treasury .gf-dossier { scroll-margin-top: 16px; }
+#view-treasury .gf-dossier-body { margin-top: 4px; }
+#view-treasury .gf-dossier-head {
+  padding: 10px 12px;
+  border: 1px solid #1f2740;
+  background: var(--gf-navy);
+  color: #f2f3ff;
+}
+#view-treasury .gf-dossier-head .dossier-mark { color: #c3c6e6; }
+#view-treasury .gf-dossier-head .dossier-tag { background: var(--gf-red); color: #fff; }
+#view-treasury .gf-dossier-head .dossier-subject {
+  margin: 6px 0 4px;
+  color: #fff;
+  font: 600 13px/1.4 var(--mono);
+  letter-spacing: .02em;
+  overflow-wrap: anywhere;
+}
+#view-treasury .gf-dossier-head .dossier-sub { color: #c3c6e6; }
+
+#view-treasury .dossier-banner { border-color: #1f2740; background: var(--gf-navy); color: #f2f3ff; }
+#view-treasury .dossier-declared h4 {
+  padding-left: 9px;
+  border-left: 3px solid var(--gf-red);
+  color: var(--gf-navy);
+}
+#view-treasury .gf-dossier-body .dossier-p { color: #1e2a33; font-size: 12.5px; line-height: 1.7; }
+#view-treasury .gf-dossier-body .dossier-list li { color: #1e2a33; font-size: 11.5px; line-height: 1.6; }
+#view-treasury .gf-dossier-body .dossier-foot { color: #5c6a72; font-size: 10px; line-height: 1.6; }
+#view-treasury .gf-dossier-body h4 { font-size: 12.5px; letter-spacing: .02em; }
+#view-treasury .gf-dossier-body h5 { font-size: 10.5px; letter-spacing: .03em; }
+#view-treasury .gf-dossier-body .kv-row dt { color: #4f5b64; font-size: 8.5px; }
+#view-treasury .gf-dossier-body .kv-row dd { color: #1e2a33; font-size: 11.5px; line-height: 1.55; }
+#view-treasury .gf-dossier-body .dossier-mark-note { color: #4f5b64; font-size: 10px; line-height: 1.6; }
+#view-treasury .dossier-table td { vertical-align: top; }
+#view-treasury .dossier-table-wrap { scrollbar-gutter: stable; }
+
+#view-treasury .gf-share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #efe6d8;
+}
+#view-treasury .gf-share label { color: #8b958e; font: 8px var(--mono); letter-spacing: .1em; }
+#view-treasury .gf-share input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #e2dccb;
+  background: #fff;
+  color: #4a4a78;
+  font: 9px var(--mono);
+}
+#view-treasury .gf-share-status { min-height: 14px; margin: 6px 0 0; color: #7c7f9d; font: 9px var(--mono); }
+
+/* 25 indicators ------------------------------------------------- */
+
+#view-treasury .gf-indicators {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+#view-treasury .gf-indicator {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 11px;
+  border: 1px solid #e9dfcd;
+  border-left: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-treasury .gf-indicator header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 7px;
+}
+#view-treasury .gf-indicator h5 {
+  flex: 1 1 160px;
+  margin: 0;
+  color: #22303f;
+  font: 600 11px/1.35 var(--mono);
+}
+#view-treasury .gf-indicator header .badge { margin-left: auto; }
+#view-treasury .gf-ind-code { color: var(--gf-red); font: 9px var(--mono); letter-spacing: .08em; }
+#view-treasury .gf-ind-grid .kv-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 6px; padding: 2px 0; }
+#view-treasury .gf-ind-grid .kv-row dt { font-size: 8px; }
+#view-treasury .gf-ind-grid .kv-row dd { font-size: 9.5px; line-height: 1.45; }
+#view-treasury .gf-ind-def { margin: 0; color: #4c5866; font-size: 9.5px; line-height: 1.55; }
+#view-treasury .gf-ind-evidence { margin: 0; padding-top: 5px; border-top: 1px dashed #e5dccb; color: #29343f; font-size: 9.5px; line-height: 1.55; }
+
+/* 175 controls -------------------------------------------------- */
+
+#view-treasury .gf-practices { display: grid; gap: 5px; margin-top: 10px; }
+#view-treasury .gf-practices details {
+  border: 1px solid var(--gf-line);
+  border-left: 3px solid var(--gf-red);
+  background: #fffdf8;
+}
+#view-treasury .gf-practices summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+#view-treasury .gf-practices summary b { color: var(--gf-navy); font: 9.5px var(--mono); letter-spacing: .06em; }
+#view-treasury .gf-practices summary span { color: #6b7092; font: 8.5px var(--mono); }
+#view-treasury .gf-practices details[open] summary { border-bottom: 1px solid var(--gf-line); background: #f7f8fc; }
+#view-treasury .gf-practices .dossier-list { margin: 8px 12px 10px; }
+
+#view-treasury .gf-practice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+#view-treasury .gf-practice-grid article {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 9px 10px;
+  border: 1px solid var(--gf-line);
+  border-left: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-treasury .gf-practice-grid b { color: var(--gf-navy); font: 9px var(--mono); letter-spacing: .06em; }
+#view-treasury .gf-practice-grid span { color: #6f7b6d; font-size: 9px; line-height: 1.4; }
+#view-treasury .gf-practice-grid strong { position: absolute; top: 8px; right: 10px; color: var(--gf-red); font: 12px var(--mono); }
+
+#view-treasury .gf-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 6px;
+  margin-top: 12px;
+}
+#view-treasury .gf-sources a {
+  display: grid;
+  gap: 2px;
+  padding: 8px 9px;
+  border: 1px solid var(--gf-line);
+  border-left: 3px solid var(--gf-navy);
+  background: #fffdf8;
+  color: #2c3a3f;
+  text-decoration: none;
+}
+#view-treasury .gf-sources a:hover { border-left-color: var(--gf-red); background: #fdf5f4; }
+#view-treasury .gf-sources b { color: var(--gf-navy); font: 9px var(--mono); letter-spacing: .06em; }
+#view-treasury .gf-sources span { color: #6f7b6d; font-size: 9px; line-height: 1.4; }
+
+#view-treasury .gf-sector {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid #d8d3c4;
+  background: #f4f0e6;
+  color: #4b4f6b;
+  font: 8px var(--mono);
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+#view-treasury .gf-sector-household { border-color: #c9cbe4; background: #eef0fa; color: #26304f; }
+#view-treasury .gf-sector-government { border-color: #e0c9a4; background: #fdf5e6; color: #7a4b00; }
+#view-treasury .gf-sector-law { border-color: #e3b6b6; background: #fceeee; color: #8a1f1f; }
+#view-treasury .gf-sector-education { border-color: #b9d3c4; background: #eef7f1; color: #1f5c3a; }
+#view-treasury .gf-sector-assets { border-color: #c9b9d6; background: #f4eef9; color: #4f2a6b; }
+#view-treasury .gf-sector-airport { border-color: #b6d0dd; background: #edf6fa; color: #1d4e63; }
+#view-treasury .gf-sector-contractor { border-color: #d6cda5; background: #faf7e8; color: #5c4a00; }
+
+#view-treasury .gf-universe { display: grid; gap: 10px; margin-top: 12px; }
+#view-treasury .gf-universe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 8px;
+}
+#view-treasury .gf-universe-card {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px;
+  border: 1px solid var(--gf-line);
+  border-top: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-treasury .gf-universe-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+#view-treasury .gf-universe-card header b { flex: 1 1 130px; color: #22303f; font-size: 11px; }
+#view-treasury .gf-universe-card header strong { color: var(--gf-red); font: 11px var(--mono); }
+#view-treasury .gf-universe-card p { margin: 0; color: #4c5866; font-size: 9.5px; line-height: 1.5; }
+#view-treasury .gf-universe-oversight { color: #6b7092; font: 8.5px var(--mono); line-height: 1.45; }
+#view-treasury .gf-universe-table { width: 100%; min-width: 0; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; }
+#view-treasury .gf-universe-table th,
+#view-treasury .gf-universe-table td { white-space: normal; overflow-wrap: anywhere; }
+#view-treasury .gf-universe-table th:nth-child(1) { width: 92px; }
+#view-treasury .gf-universe-table th:nth-child(3) { width: 78px; }
+#view-treasury .gf-universe-table th {
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--gf-navy);
+  color: var(--gf-navy);
+  font: 8px var(--mono);
+  letter-spacing: .1em;
+  text-align: left;
+}
+#view-treasury .gf-universe-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--gf-line);
+  color: #2c3a3f;
+  line-height: 1.45;
+  vertical-align: top;
+}
+#view-treasury .gf-universe-table td:last-child { color: #5c6079; font-size: 9px; }
+#view-treasury .gf-universe-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 6px;
+}
+#view-treasury .gf-universe-list {
+  border: 1px solid var(--gf-line);
+  border-left: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-treasury .gf-universe-list summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+#view-treasury .gf-universe-list summary b { color: var(--gf-navy); font: 9.5px var(--mono); letter-spacing: .04em; }
+#view-treasury .gf-universe-list summary span { color: #6b7092; font: 8.5px var(--mono); }
+#view-treasury .gf-universe-list .dossier-list { margin: 0 12px 10px; max-height: 220px; overflow-y: auto; }
+#view-treasury .gf-ind-framing {
+  margin: 0;
+  padding-top: 5px;
+  border-top: 1px dashed #e5dccb;
+  color: #4b3f6b;
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+#view-treasury #gf-pause[aria-pressed="true"] {
+  border-color: var(--gf-navy);
+  background: var(--gf-navy);
+  color: #fff;
+}
+
+[data-view="treasury"].is-active {
+  border-color: #2f3a5c;
+  background: linear-gradient(90deg, #26304f, #1a2138);
+  color: #fff;
+}
+[data-view="treasury"].is-active .nav-index { color: #ff9aa5; }
+[data-view="treasury"].is-active .nav-arrow { color: #ff9aa5; }
+
+@media (max-width: 900px) {
+  #view-treasury .gf-index { grid-template-columns: minmax(0, 1fr); max-height: 380px; }
+  #view-treasury .gf-indicators { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 680px) {
+  #view-treasury .gf-banner { height: 32px; gap: 8px; }
+  #view-treasury .gf-canton { flex-basis: 96px; width: 96px; padding: 0 6px; font-size: 7px; gap: 2px 5px; }
+  #view-treasury .gf-banner-note { margin-right: 5px; padding: 3px 6px; font-size: 6px; letter-spacing: .07em; }
+  #view-treasury .gf-rule { height: 3px; }
+  #view-treasury .gf-ops-header > span:last-child { width: 100%; }
+  #view-treasury .gf-index-row { grid-template-columns: 58px minmax(0, 1fr); }
+}
