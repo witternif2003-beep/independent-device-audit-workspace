@@ -88,7 +88,7 @@ function gfDossierHtml(payload) {
     <section class="dossier-live">
       <div class="dossier-live-head"><span>LIVE GATE \u00b7 MEASURED THIS TICK</span><span class="dossier-live-tag">${esc(payload.profile_basis)}</span></div>
       <div class="dossier-kv">${renderKv(liveRows)}</div>
-      <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any household, bank or county.</p>
+      <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any entity, bank or county.</p>
     </section>
 
     <section class="dossier-live">
