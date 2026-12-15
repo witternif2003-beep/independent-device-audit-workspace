@@ -69,6 +69,8 @@ function ucsDossierHtml(payload) {
     <div class="dossier-kv">
       ${renderKv([
         ["CLASSIFICATION", "EXERCISE//DECLARED-UNDERCOVER", "is-warn"],
+        ["STATE AUTHORITY", esc(authority.agency)],
+        ["AUTHORITY REFERENCE", esc(authority.authority_ref)],
         ["REGISTER", esc(header.batch_line)],
         ["DISTRIBUTION", esc(header.distribution)],
         ["PRIORITY", esc(header.priority), "is-warn"],
