@@ -12,6 +12,169 @@
             <b>SYNTHETIC UNDERCOVER DATA</b>
           </div>
 
+          <div class="uc-states-wrap">
+            <span class="mono-label">STATE SUB-TABS</span>
+            <nav class="uc-states" id="uc-states" aria-label="Undercover dossier by state">
+              <button type="button" data-uc-state="GA" class="is-active" aria-pressed="true">Georgia</button>
+              <button type="button" data-uc-state="AL" aria-pressed="false">Alabama</button>
+              <button type="button" data-uc-state="TN" aria-pressed="false">Tennessee</button>
+              <button type="button" data-uc-state="NC" aria-pressed="false">North Carolina</button>
+              <button type="button" data-uc-state="SC" aria-pressed="false">South Carolina</button>
+              <button type="button" data-uc-state="TX" aria-pressed="false">Texas</button>
+              <button type="button" data-uc-state="FL" aria-pressed="false">Florida</button>
+            </nav>
+          </div>
+
+          <div id="uc-state-view" hidden>
+            <div class="marking-strip" role="note" aria-label="Declared marking">
+              <span class="marking-word">UNCLASSIFIED</span><i aria-hidden="true">//</i>
+              <span>ANALYTIC DRAFT</span><i aria-hidden="true">//</i>
+              <span>NOT AN UNDERCOVER RECORD</span><i aria-hidden="true">//</i>
+              <span>DECLARED EXERCISE</span>
+              <b>SYNTHETIC UNDERCOVER DATA</b>
+            </div>
+
+            <div class="gf-ops-header">
+              <span class="mono-label">OPERATIONAL HEADER &middot; STATE ADDENDUM</span>
+              <strong id="ucs-ops-title">STATE UNDERCOVER OPERATIONS ANOMALY REPORT</strong>
+              <span class="gf-stars" aria-hidden="true">★ ★ ★</span>
+              <span id="ucs-ops-line">All counties &middot; African American households &middot; 25 undercover indicators &middot; 175 controls &middot; no ceiling</span>
+            </div>
+
+            <div class="page-heading heading-grid">
+              <div>
+                <div class="eyebrow"><span class="eyebrow-rule"></span> UNDERCOVER OPERATIONS / 09 / STATE ADDENDUM</div>
+                <h2 id="ucs-title">State undercover.</h2>
+                <p class="heading-note" id="ucs-intro">Choose a state sub-tab above. Each state sub-tab runs the same addendum pipeline as Georgia, with its own state authority, counties and county seats, and its own declared-exercise register. No web links are shown on the state dossiers.</p>
+              </div>
+              <div class="heading-side-note">
+                <span class="mono-label">REPORT DATE</span>
+                <strong id="ucs-report-date">RESOLVING</strong>
+                <span id="ucs-report-batch">CONTINUOUS &middot; NO CEILING</span>
+              </div>
+            </div>
+
+            <div class="gf-rule" aria-hidden="true"></div>
+
+            <div class="notice-banner notice-exercise" id="ucs-banner">
+              <span class="notice-icon" aria-hidden="true">i</span>
+              <div><strong id="ucs-banner-title">Declared exercise anomalies, not an undercover file</strong><p id="ucs-banner-text">Every household, officer identifier, callsign, handler, location, auxiliary support identity, address, vehicle, mission, transaction and indicator value is declared exercise narrative dated to today. No state or federal agency was queried, and no real officer, auxiliary, household or address is described.</p></div>
+              <span class="notice-tag">DECLARED</span>
+            </div>
+
+            <div class="metric-grid" aria-label="State undercover register summary">
+              <article class="metric-card metric-card-main">
+                <div class="metric-card-top"><span>ANOMALIES LOADED</span><span class="metric-glyph">01</span></div>
+                <div class="metric-value" id="ucs-count">0</div>
+                <div class="metric-caption">Records across all state counties</div>
+                <div class="metric-underline"></div>
+              </article>
+              <article class="metric-card">
+                <div class="metric-card-top"><span>BATCHES</span><span class="metric-glyph amber">02</span></div>
+                <div class="metric-value" id="ucs-batches">0</div>
+                <div class="metric-caption">25 records appended per batch</div>
+                <div class="metric-underline amber-line"></div>
+              </article>
+              <article class="metric-card">
+                <div class="metric-card-top"><span>COUNTIES COVERED</span><span class="metric-glyph">03</span></div>
+                <div class="metric-value" id="ucs-counties">0</div>
+                <div class="metric-caption" id="ucs-counties-caption">Of state counties</div>
+                <div class="metric-underline"></div>
+              </article>
+              <article class="metric-card">
+                <div class="metric-card-top"><span>CONTROLS APPLIED</span><span class="metric-glyph red">04</span></div>
+                <div class="metric-value" id="ucs-practices">0</div>
+                <div class="metric-caption">175 per dossier &middot; 700% practice uplift</div>
+                <div class="metric-underline red-line"></div>
+              </article>
+            </div>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow" id="ucs-register-eyebrow">01 / STATE UNDERCOVER REGISTER &middot; CONTINUOUS</div><h2>Anomalies 0001 &rarr; no ceiling</h2></div>
+                <span class="panel-period" id="ucs-stream" aria-live="polite">AWAITING REGISTER</span>
+              </div>
+              <p class="live-monitor-note" id="ucs-register-note">Batch 1 is 0001&ndash;0025 and each new batch appends 25 more while this state sub-tab is open. The register walks every county in the state in order and then repeats with a new exercise household and a new case.</p>
+              <div class="mesh-controls gf-controls">
+                <input id="ucs-search" type="search" placeholder="Filter by county, entity, officer, anomaly, category or advisory" aria-label="Filter state undercover anomalies">
+                <select id="ucs-category" aria-label="Filter by undercover category">
+                  <option value="ALL">All categories</option>
+                  <option value="COVER">Cover legend</option>
+                  <option value="IDENTITY">Identity and compartmentation</option>
+                  <option value="LOCATION">Officer location</option>
+                  <option value="SUPPORT">Auxiliary support</option>
+                  <option value="FUNDS">Funds and transactions</option>
+                  <option value="OVERSIGHT">Oversight and audit</option>
+                </select>
+                <span class="mesh-count" id="ucs-filter-count">0 / 0</span>
+                <button class="button button-small" type="button" id="ucs-batch-export" disabled>Export batch</button>
+                <button class="button button-small" type="button" id="ucs-pause" aria-pressed="false">Pause stream</button>
+              </div>
+              <p class="gf-coverage" id="ucs-coverage">Coverage resolves as the register loads.</p>
+              <div id="ucs-index" class="gf-index">
+                <div class="chain-empty">Contacting the state undercover register&hellip;</div>
+              </div>
+            </section>
+
+            <section class="panel" id="ucs-universe-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">02 / UNDERCOVER COVERAGE</div><h2>Authority, sources and all counties</h2></div>
+                <span class="panel-period">DECLARED COVERAGE</span>
+              </div>
+              <p class="live-monitor-note" id="ucs-universe-note">The register covers every county in the state with an African American household exercise record. The oversight column names the state authority whose rules are applied; the authority names and indicator definitions are public, the observations are declared.</p>
+              <div id="ucs-universe" class="gf-universe"><div class="chain-empty">Resolving the state undercover coverage&hellip;</div></div>
+            </section>
+
+            <section class="panel" id="ucs-dossier-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">03 / UNDERCOVER DOSSIER &middot; 25 INDICATORS &middot; 175 CONTROLS</div><h2>Deep dive 1:1 anomaly dossier</h2></div>
+                <span class="panel-period" id="ucs-period">NO RECORD SELECTED</span>
+              </div>
+              <div id="ucs-dossier" class="gf-dossier">
+                <div class="chain-empty" id="ucs-dossier-empty">Select any record in the state register to open its addendum dossier. Every dossier belongs to one county and one African American household exercise record, is dated on the present day, and carries the undercover officer addendum dossier, the auxiliary support identities, the cover vehicles, all monetary transactions, all 25 indicators and the 175 applied controls.</div>
+              </div>
+              <div class="gf-share" id="ucs-share" hidden>
+                <label for="ucs-permalink">PERMALINK</label>
+                <input id="ucs-permalink" type="text" readonly aria-label="Anomaly permalink">
+                <button class="button button-small" type="button" id="ucs-copy">Copy link</button>
+                <button class="button button-small" type="button" id="ucs-export">Export JSON</button>
+              </div>
+              <p class="gf-share-status" id="ucs-share-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">04 / 700% PRACTICE UPLIFT</div><h2>175 controls applied to every dossier</h2></div>
+                <span class="panel-period">7 FAMILIES &times; 25</span>
+              </div>
+              <p class="live-monitor-note">Each dossier carries every control, not a summary count. The seven families below hold 25 controls each, so 175 controls are applied against a 25-control baseline &mdash; a 700% uplift. The families cover the cover legend and identity, officer safety and location, identity compartmentation, auxiliary undercover support, funds and monetary transactions, oversight and approval, and evidence and the audit trail.</p>
+              <div class="gf-practice-grid">
+                <article><b>COVER LEGEND &amp; IDENTITY</b><span>DOJ UC Guidelines &middot; 18 USC 1028</span><strong>25</strong></article>
+                <article><b>OFFICER SAFETY &amp; LOCATION</b><span>DOJ UC Guidelines &middot; state authority</span><strong>25</strong></article>
+                <article><b>IDENTITY COMPARTMENTATION</b><span>NSA admin protocol &middot; NIST SP 800-53 AC</span><strong>25</strong></article>
+                <article><b>AUXILIARY UNDERCOVER SUPPORT</b><span>state authority &middot; DOJ UC Guidelines &sect; V</span><strong>25</strong></article>
+                <article><b>FUNDS &amp; MONETARY TRANSACTIONS</b><span>DOJ UC Guidelines &sect; VI &middot; 31 CFR 1010.311</span><strong>25</strong></article>
+                <article><b>OVERSIGHT &amp; APPROVAL</b><span>DOJ UC Guidelines &sect; II &middot; 28 CFR 0.85</span><strong>25</strong></article>
+                <article><b>EVIDENCE &amp; AUDIT TRAIL</b><span>NIST SP 800-86 &middot; NSA admin protocol AU</span><strong>25</strong></article>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">05 / AUTHORITATIVE BASIS</div><h2>Sources for the 25 undercover indicators</h2></div>
+                <span class="panel-period">PUBLISHED AUTHORITY</span>
+              </div>
+              <p class="live-monitor-note">The indicator set is drawn from published U.S. undercover-operations guidance, the state authority named in this dossier and federal information-security standards. Each indicator row carries the specific rule or control it relies on. The observations are declared exercise values, and no web links are shown on the state dossiers.</p>
+              <div id="ucs-sources" class="gf-sources">
+                <div class="chain-empty">Resolving the source list&hellip;</div>
+              </div>
+            </section>
+
+            <button class="uc-top button button-small" type="button" id="ucs-top" aria-label="Back to top of the state undercover register">Back to top &uarr;</button>
+
+            <div class="disclaimer-strip"><strong>DECLARED EXERCISE</strong><span id="ucs-disclaimer">County names and seats are public reference data. The authority names, indicator definitions and control practices are published standards. The households, officer identifiers, callsigns, handlers, current locations, auxiliary support identities, missions, addresses, vehicles, transactions and indicator observations are synthetic exercise records. This desk is not operated by, endorsed by or affiliated with any state or federal agency.</span></div>
+          </div>
+
           <div class="gf-ops-header">
             <span class="mono-label">OPERATIONAL HEADER</span>
             <strong>GEORGIA UNDERCOVER OPERATIONS ANOMALY REPORT</strong>
