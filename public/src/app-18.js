@@ -1,4 +1,3 @@
-
 function renderUcDossier() {
   const target = $("uc-dossier");
   if (!target) return;
@@ -173,7 +172,7 @@ function exportUc() {
 
 function ucViewVisible() {
   const view = $("view-undercover");
-  return Boolean(view) && !view.hidden && !document.hidden;
+  return Boolean(view) && !view.hidden && !view.classList.contains("uc-state-mode") && !document.hidden;
 }
 
 function scheduleUcBatch() {
@@ -188,6 +187,8 @@ function scheduleUcBatch() {
 }
 
 function startUc() {
+  const stateParam = (new URLSearchParams(window.location.search).get("state") ?? "").toUpperCase();
+  if (stateParam && stateParam !== "GA") return;
   if (state.undercover.started) {
     scheduleUcBatch();
     return;
