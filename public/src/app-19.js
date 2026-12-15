@@ -289,8 +289,8 @@ async function ucsLoadBatch(reg, batchIndex) {
   const timeout = setTimeout(() => controller.abort(), 12000);
   let payload = null;
   try {
-    const response = await fetch(`/api/state-undercover?state=${encodeURIComponent(reg.code)}&batch=${index}`, {
-      headers: { accept: "application/json" },
+    const response = await fetch(`/api/state-undercover?state=${encodeURIComponent(reg.code)}&batch=${index}&t=${Date.now()}`, {
+      headers: { accept: "application/json", "cache-control": "no-cache" },
       cache: "no-store",
       signal: controller.signal,
     });
@@ -306,6 +306,7 @@ async function ucsLoadBatch(reg, batchIndex) {
   if (!payload.state || payload.state.code !== reg.code) return;
   const seen = new Set(reg.rows.map((row) => row.anomaly_id));
   const added = payload.anomalies.filter((row) => !seen.has(row.anomaly_id));
+  const hadCoverage = Boolean(reg.sources && reg.jurisdiction);
   reg.rows = [...reg.rows, ...added];
   reg.batch = Math.max(reg.batch, index);
   reg.countyTotal = payload.county_total ?? reg.countyTotal;
@@ -320,30 +321,31 @@ async function ucsLoadBatch(reg, batchIndex) {
   const indexNode = $("ucs-index");
   const listTop = indexNode ? indexNode.scrollTop : 0;
   ucsAppendRows(reg, added);
-  ucsRenderUniverse(reg);
-  ucsRenderSources(reg);
+  if (!hadCoverage) {
+    ucsRenderUniverse(reg);
+    ucsRenderSources(reg);
+  }
   if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
   if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
-  if (reg.selected) ucsLoadDossier(reg, reg.selected);
 }
 
 /* ---------------------------------------------------------------- */
 /* Dossier                                                           */
 /* ---------------------------------------------------------------- */
 
-async function ucsLoadDossier(reg, id, force = false) {
+async function ucsLoadDossier(reg, id, force = false, reveal = false) {
   if (!id || reg.dossierLoading) return;
   const cached = reg.cache.get(id);
-  if (!force && cached && cached.seq === reg.seq) {
-    ucsRenderDossier(reg);
+  if (!force && cached) {
+    ucsRenderDossier(reg, reveal);
     return;
   }
   reg.dossierLoading = true;
   const target = $("ucs-dossier");
   if (!cached && target) target.innerHTML = `<div class="chain-empty">Assembling the ${esc(reg.name)} undercover dossier for ${esc(id)}\u2026</div>`;
   try {
-    const response = await fetch(`/api/state-undercover?state=${encodeURIComponent(reg.code)}&id=${encodeURIComponent(id)}`, {
-      headers: { accept: "application/json" },
+    const response = await fetch(`/api/state-undercover?state=${encodeURIComponent(reg.code)}&id=${encodeURIComponent(id)}&t=${Date.now()}`, {
+      headers: { accept: "application/json", "cache-control": "no-cache" },
       cache: "no-store",
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -351,7 +353,7 @@ async function ucsLoadDossier(reg, id, force = false) {
     reg.cache.set(id, payload);
     if (reg.selected === id && state.ucStates.active === reg.code) {
       reg.seq = payload.seq;
-      ucsRenderDossier(reg);
+      ucsRenderDossier(reg, reveal);
     }
   } catch (error) {
     if (target && !cached) target.innerHTML = `<div class="chain-empty">Undercover dossier unavailable: ${esc(error.message)}</div>`;
@@ -360,7 +362,7 @@ async function ucsLoadDossier(reg, id, force = false) {
   }
 }
 
-function ucsRenderDossier(reg) {
+function ucsRenderDossier(reg, reveal = false) {
   const target = $("ucs-dossier");
   if (!target) return;
   const id = reg.selected;
@@ -372,7 +374,7 @@ function ucsRenderDossier(reg) {
   if (!payload) return;
   ucsText("ucs-period", `${payload.anomaly_id} \u00b7 SEQ ${payload.seq}`);
   paint(target, ucsDossierHtml(payload));
-  if (window.matchMedia("(max-width: 900px)").matches) {
+  if (reveal && window.matchMedia("(max-width: 900px)").matches) {
     $("ucs-dossier-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 }
@@ -397,8 +399,11 @@ function ucsSelect(reg, id) {
   if (share) share.hidden = false;
   if (input) input.value = ucsPermalink(reg.code, normalized);
   ucsStatus("");
+  const indexNode = $("ucs-index");
+  const listTop = indexNode ? indexNode.scrollTop : 0;
   ucsRenderIndex(reg);
-  ucsLoadDossier(reg, normalized);
+  if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
+  ucsLoadDossier(reg, normalized, true, true);
 }
 
 /* ---------------------------------------------------------------- */
@@ -521,16 +526,20 @@ function ucsStateVisible(reg) {
   return Boolean(view) && !view.hidden && view.classList.contains("uc-state-mode") && !document.hidden && state.ucStates.active === reg.code;
 }
 
-function ucsSchedule(reg) {
+function ucsSchedule(reg, delay = UCS_AUTOLOAD_MS) {
   clearTimeout(state.ucStates.timer);
   state.ucStates.timer = null;
   if (!reg || !reg.started || reg.paused || !ucsStateVisible(reg)) return;
   state.ucStates.timer = setTimeout(async () => {
     state.ucStates.timer = null;
     if (!ucsStateVisible(reg) || reg.paused) return;
+    if (reg.loading) {
+      ucsSchedule(reg, 400);
+      return;
+    }
     await ucsLoadBatch(reg);
     ucsSchedule(reg);
-  }, UCS_AUTOLOAD_MS);
+  }, delay);
 }
 
 function ucsStart(reg) {
