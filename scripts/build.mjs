@@ -25,7 +25,7 @@ const BUNDLES = [
   {
     output: "live.css",
     head: path.join(PUBLIC, "live.css"),
-    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css", "live-6.css", "live-7.css", "live-8.css", "live-9.css", "live-10.css", "live-11.css"],
+    parts: ["live-2.css", "live-3.css", "live-4.css", "live-5.css", "live-6.css", "live-7.css", "live-8.css", "live-9.css"],
   },
 ];
 
@@ -74,6 +74,18 @@ async function assemble({ output, head, parts }) {
   const chunks = [];
   if (head) chunks.push(await readFile(head, "utf8"));
   for (const name of parts) chunks.push(await readFile(path.join(FRAGMENTS, name), "utf8"));
+  if (output === "live.css") {
+    // The undercover tab (09) reuses the treasury tab's scoped stylesheet under
+    // its own scope, then adds its readability and motion rules.
+    const treasury = chunks.pop();
+    chunks.push(treasury);
+    chunks.push(
+      treasury
+        .replaceAll("#view-treasury", "#view-undercover")
+        .replaceAll('[data-view="treasury"]', '[data-view="undercover"]'),
+    );
+    chunks.push(await readFile(path.join(FRAGMENTS, "live-11.css"), "utf8"));
+  }
   await writeFile(path.join(TARGET, output), chunks.join(""));
   console.log(`Assembled ${output} from ${parts.length} fragment(s)${head ? " plus its head" : ""}.`);
 }
