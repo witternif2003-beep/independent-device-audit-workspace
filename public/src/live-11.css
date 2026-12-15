@@ -186,3 +186,96 @@
   #view-undercover .gf-indicator:hover,
   #view-undercover .gf-sources a:hover { transform: none; }
 }
+
+/* ---------------------------------------------------------------- */
+/* State sub-tabs inside tab 09 (public-authority dossiers)           */
+/* ---------------------------------------------------------------- */
+
+#view-undercover .uc-states-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 10px 0 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  background: #fffdf8;
+}
+#view-undercover .uc-states { display: flex; flex-wrap: wrap; gap: 6px; }
+#view-undercover .uc-states button {
+  padding: 5px 11px;
+  border: 1px solid #d8d3c4;
+  background: #fff;
+  color: #26304f;
+  font: 10px var(--mono);
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+#view-undercover .uc-states button:hover,
+#view-undercover .uc-states button:focus-visible {
+  border-color: var(--gf-red);
+  background: #fdf5f4;
+  color: #7d1820;
+}
+#view-undercover .uc-states button.is-active {
+  border-color: #3c2f57;
+  background: #3c2f57;
+  color: #f1e8ff;
+}
+
+/* In state mode only the sub-tab bar and the state dossier show. */
+#view-undercover.uc-state-mode > :not(.uc-states-wrap):not(#uc-state-view) { display: none !important; }
+#view-undercover #uc-state-view .dossier-subject { line-height: 1.45; }
+#view-undercover #uc-state-view .uc-source-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  background: #fff;
+}
+#view-undercover #uc-state-view .uc-source-plain b { font-size: 10.5px; letter-spacing: .03em; }
+#view-undercover #uc-state-view .uc-source-plain span { font-size: 11px; line-height: 1.6; }
+#view-undercover .dossier-counties {
+  columns: 2;
+  column-gap: 26px;
+  padding-right: 12px;
+}
+#view-undercover .dossier-counties li { break-inside: avoid; }
+
+/* State register clone: stream dot, paused/idle tone, source cards without links */
+#view-undercover #ucs-stream { display: inline-flex; align-items: center; gap: 7px; }
+#view-undercover #ucs-stream::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f7d4f;
+  box-shadow: 0 0 0 0 rgba(47, 125, 79, .55);
+  animation: uc-pulse 1.8s ease-out infinite;
+}
+#view-undercover.ucs-paused #ucs-stream::before,
+#view-undercover.ucs-idle #ucs-stream::before {
+  background: #b0892e;
+  animation: none;
+  box-shadow: none;
+}
+#view-undercover .uc-source-plain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  background: #fff;
+}
+#view-undercover .uc-source-plain b { font-size: 10.5px; letter-spacing: .03em; }
+#view-undercover .uc-source-plain span { font-size: 11px; line-height: 1.6; }
+
+@media (max-width: 680px) {
+  #view-undercover .dossier-counties { columns: 1; }
+  #view-undercover .uc-states-wrap { padding: 9px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-undercover #ucs-stream::before { animation: none; }
+}
