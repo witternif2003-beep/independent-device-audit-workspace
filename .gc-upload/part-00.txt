@@ -1,0 +1,274 @@
+/** Georgia consumer protection register: live authority checks plus
+ * public-record reference lanes for detected, undetected and absent records.
+ * No person, business or county is accused by a record that does not name it
+ * in a public source. Every county record is an exposure watch record.
+ */
+import { h256 } from "./util.mjs";
+import { GEORGIA_COUNTIES } from "./georgia-counties.mjs";
+import { mesh } from "./offices.mjs";
+import { pad2, pad4, stamp, dateLine, batchReport } from "./georgia-undercover.mjs";
+import {
+  GC_VERSION, GC_BATCH_SIZE, GC_FIRST, GC_CLASSIFICATION, GC_SOURCES,
+  GC_POPULATION, GC_PENALTIES, GC_ENFORCEMENT_NOTE, GC_DETECTED, GC_UNDETECTED,
+  GC_ABSOLUTE_ABSENCES, GC_LANE_ABSENCES, GC_STATUTES, GC_REFERENCE_NOTE,
+  GC_UNREPORTED_AUTHORITY, GC_ENTITY_UNIVERSE,
+  GC_CONTAMINANT_CLASSES, GC_UNDETECTED_CONTAMINANTS,
+} from "./georgia-consumer-data.mjs";
+
+const LANES = ["DETECTED", "UNDETECTED", "ABSENCE"];
+const LANE_LABEL = {
+  DETECTED: "DETECTED — LOGGED PUBLIC RECORD",
+  UNDETECTED: "UNDETECTED — SOURCE-REPORTED OMISSIONS + NO RECALL / NO SOURCE",
+  ABSENCE: "ABSENCE — NO PUBLIC RECORD EXISTS",
+};
+const CYCLE = GEORGIA_COUNTIES.length * LANES.length;
+const LIVE_TTL_MS = 4000;
+let liveCache = { at: 0, key: "", data: null };
+
+/* Extra official federal feeds that populate the contaminant watch in real
+ * time. Biological and chemical recalls come from FDA; nuclear/radiological
+ * events come from NRC. They are added here so the Georgia data file stays
+ * unchanged. */
+const LIVE_EXTRA_SOURCES = [
+  {
+    id: "GC-S05",
+    short: "FDA Food Recalls",
+    agency: "U.S. Food and Drug Administration",
+    title: "FDA Food Safety Recalls RSS feed",
+    url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/food-safety-recalls/rss.xml",
+    kind: "fda_recalls",
+    role: "LIVE BIOLOGICAL / CHEMICAL FEED",
+  },
+  {
+    id: "GC-S06",
+    short: "FDA Recalls",
+    agency: "U.S. Food and Drug Administration",
+    title: "FDA Recalls, Market Withdrawals and Safety Alerts RSS feed",
+    url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/recalls/rss.xml",
+    kind: "fda_recalls",
+    role: "LIVE BIOLOGICAL / CHEMICAL FEED",
+  },
+  {
+    id: "GC-S07",
+    short: "NRC Events",
+    agency: "U.S. Nuclear Regulatory Commission",
+    title: "NRC Event Notification Reports (last month raw data)",
+    url: "https://www.nrc.gov/sites/default/files/doc_library/reading-rm/doc-collections/event-status/event/event-notification-rpt-lastmonth.txt",
+    kind: "nrc_events",
+    role: "LIVE NUCLEAR / RADIOLOGICAL FEED",
+  },
+];
+
+const clean = (text) => String(text ?? "")
+  .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+  .replace(/<[^>]+>/g, " ")
+  .replace(/&amp;/g, "&").replace(/&#039;|&#39;/g, "'").replace(/&quot;/g, '"')
+  .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/\u0000/g, " ")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)))
+  .replace(/\s+/g, " ").trim();
+const usd = (v) => `$${Math.round(Number(v) || 0).toLocaleString("en-US")}`;
+const streamFor = (serial) => ["a", "b", "c", "d", "e", "f"].map((s) => h256(`ga-consumer|${serial}|${s}`)).join("");
+const byteOf = (seed) => (i) => parseInt(seed.slice(i * 2, i * 2 + 2), 16);
+const titleOf = (html) => clean((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) ?? [])[1] ?? "");
+
+async function getText(url, timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, {
+      headers: { accept: "text/html,application/xhtml+xml,application/xml,application/rss+xml,text/xml,text/plain,*/*", "user-agent": "IntegrityDesk/2.0 (public record monitor)" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    const text = await response.text();
+    return { ok: response.ok, status: response.status, text };
+  } catch (error) {
+    return { ok: false, status: 0, text: "", error: String(error?.message ?? error) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function parseAgPress(html) {
+  const re = /<a[^>]+href="(\/press-releases\/\d{4}-\d{2}-\d{2}\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+  const seen = new Set();
+  const items = [];
+  for (const match of String(html).matchAll(re)) {
+    const title = clean(match[2]);
+    if (!title || seen.has(match[1])) continue;
+    seen.add(match[1]);
+    items.push({ title, date: match[1].split("/")[2] ?? "", url: `https://consumer.georgia.gov${match[1]}` });
+  }
+  return items;
+}
+
+function parseGdaRecalls(html) {
+  const re = /<h3[^>]*class="heading card__title[^"]*"[^>]*>([\s\S]*?)<\/h3>/g;
+  const seen = new Set();
+  const items = [];
+  for (const match of String(html).matchAll(re)) {
+    const title = clean(match[1]) || clean((match[0].match(/name="([^"]+)"/) ?? [])[1] ?? "");
+    if (!title || seen.has(title)) continue;
+    seen.add(title);
+    items.push({ title, date: (title.match(/\((\d{2}\/\d{2}\/\d{4})\)\s*$/) ?? [])[1] ?? "", url: "https://agr.georgia.gov/recalls" });
+  }
+  return items;
+}
+
+function liveDateLabel(value) {
+  const raw = String(value ?? "").trim();
+  let date = new Date(raw);
+  if (Number.isNaN(date.getTime())) {
+    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(raw);
+    if (match) date = new Date(Date.UTC(Number(match[3]), Number(match[1]) - 1, Number(match[2]), 12));
+  }
+  if (Number.isNaN(date.getTime())) return raw || "Live window";
+  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+
+function parseFdaRss(xml) {
+  const items = [];
+  for (const match of String(xml).matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
+    const block = match[1];
+    const field = (tag) => clean((block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i")) ?? [])[1] ?? "");
+    const title = field("title");
+    const url = field("link") || field("guid");
+    if (!title || !url) continue;
+    items.push({ title, url, date: liveDateLabel(field("pubDate")), summary: field("description").slice(0, 420) });
+  }
+  return items;
+}
+
+function parseNrcEvents(txt) {
+  const lines = String(txt ?? "").split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+  const header = lines.shift().split("|").map((part) => part.trim());
+  const at = (name) => header.indexOf(name);
+  const stateAt = at("State Cd");
+  const eventAt = at("Event Desc");
+  const enAt = at("En No");
+  const siteAt = at("Site Name");
+  const licenseeAt = at("Licensee Name");
+  const countyAt = at("County Name");
+  const dateAt = at("Notification Dt");
+  const textAt = at("Event Text");
+  if (stateAt < 0 || dateAt < 0) return [];
+  const items = [];
+  for (const line of lines) {
+    const row = line.split("|");
+    if (String(row[stateAt] ?? "").trim() !== "GA") continue;
+    const eventDesc = clean(row[eventAt] ?? "Event Notification");
+    const site = clean(row[siteAt] ?? "");
+    const licensee = clean(row[licenseeAt] ?? "");
+    const county = clean(row[countyAt] ?? "");
+    const enNo = clean(row[enAt] ?? "");
+    const summary = clean(String(row[textAt] ?? "").replace(/<br\s*\/?>/gi, " ")).slice(0, 500);
+    const entity = [site || licensee, licensee && site ? licensee : ""].filter(Boolean).join(" — ") || "Georgia NRC event";
+    items.push({
+      title: `EN ${enNo || "—"} — ${eventDesc}: ${entity}`,
+      entity,
+      url: "https://www.nrc.gov/reading-rm/doc-collections/event-status/event/index.html",
+      date: liveDateLabel(row[dateAt] ?? ""),
+      summary,
+      county: county || "Georgia",
+      event_desc: eventDesc,
+      en_no: enNo,
+    });
+  }
+  return items;
+}
+
+async function loadLive(now = Date.now()) {
+  const key = new Date(now).toISOString().slice(0, 16);
+  if (liveCache.data && liveCache.key === key && now - liveCache.at < LIVE_TTL_MS) return liveCache.data;
+  const liveSources = [
+    ...GC_SOURCES.filter((s) => ["home", "ag_press", "gda_recalls"].includes(s.kind)),
+    ...LIVE_EXTRA_SOURCES,
+  ];
+  const results = await Promise.all(liveSources.map(async (source) => {
+    const fetched = await getText(source.url);
+    const items = !fetched.ok
+      ? []
+      : source.kind === "ag_press"
+        ? parseAgPress(fetched.text)
+        : source.kind === "gda_recalls"
+          ? parseGdaRecalls(fetched.text)
+          : source.kind === "fda_recalls"
+            ? parseFdaRss(fetched.text)
+            : source.kind === "nrc_events"
+              ? parseNrcEvents(fetched.text)
+              : [];
+    return {
+      id: source.id, short: source.short, agency: source.agency, url: source.url, role: source.role, kind: source.kind,
+      ok: fetched.ok, http_status: fetched.status, checked_at: new Date(now).toISOString(),
+      title: fetched.ok ? titleOf(fetched.text) : "",
+      item_count: items.length, items: items.slice(0, 30), latest: items.slice(0, 8),
+      error: fetched.ok ? null : fetched.error ?? `HTTP ${fetched.status}`,
+    };
+  }));
+  const data = {
+    checked_at: new Date(now).toISOString(),
+    all_live: results.every((s) => s.ok),
+    live_count: results.filter((s) => s.ok).length,
+    source_total: results.length,
+    sources: results,
+  };
+  liveCache = { at: now, key, data };
+  return data;
+}
+
+function publicLive(live) {
+  return {
+    checked_at: live.checked_at,
+    all_live: live.all_live,
+    live_count: live.live_count,
+    source_total: live.source_total,
+    sources: live.sources.map((s) => ({
+      id: s.id, short: s.short, agency: s.agency, url: s.url, role: s.role, kind: s.kind,
+      ok: s.ok, http_status: s.http_status, checked_at: s.checked_at,
+      item_count: s.item_count, latest: s.latest, error: s.error,
+    })),
+  };
+}
+
+function liveMatch(entity, live) {
+  const raw = String(entity ?? "").split(/[—/(]/)[0].trim().toLowerCase();
+  const words = raw.split(/\s+/).filter((w) => w.length >= 3);
+  const ignore = new Set(["the", "inc", "llc", "national", "national", "statewide", "georgia", "county", "frozen", "organic", "fresh", "foods", "products", "company", "corporation", "matter", "lender", "based", "charity", "collector"]);
+  const probes = [words.slice(0, 2).join(" "), words[0], words[words.length - 1]]
+    .filter((p) => p && p.length >= 4 && !ignore.has(p) && !p.includes("debt collector"));
+  if (!probes.length) return { matched: false, source: null, title: null };
+  for (const source of live.sources) {
+    const kind = source.id === "GC-S02" ? "ag_press" : source.id === "GC-S03" ? "gda_recalls" : "home";
+    if (!["ag_press", "gda_recalls"].includes(kind)) continue;
+    const hit = source.items.find((item) => probes.some((probe) => item.title.toLowerCase().includes(probe)));
+    if (hit) return { matched: true, source: source.short, title: hit.title, url: hit.url };
+  }
+  return { matched: false, source: null, title: null };
+}
+
+const GC_PRIOR_SNAPSHOT_TOKENS = [
+  "acima", "mv realty", "dollar general", "iba solutions", "sdg impact",
+  "subprime auto", "home saver", "mercedes-benz", "23andme", "big tech",
+];
+
+function agReleaseKind(title) {
+  const value = String(title ?? "").toLowerCase();
+  if (/secures over \$50 million.*2025/.test(value)) return "RECAP";
+  if (/investigat|failure to pass on gas tax/.test(value)) return "INVESTIGATION";
+  if (/warns|alert|should stay alert|guide/.test(value)) return "ALERT";
+  if (/settle|settlement|sues|suit|lawsuit|penaliz|shuts down|obtains|judgment|fine|court order|complaint/.test(value)) return "ENFORCEMENT";
+  return "SOURCE RELEASE";
+}
+
+function agDateLabel(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ""));
+  if (!match) return "Live window";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
+}
+
+function unreportedAuthority(live) {
+  const ag = live.sources.find((source) => source.id === "GC-S02");
