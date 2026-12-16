@@ -28,6 +28,7 @@ const ROUTES = {
   "/api/georgia": "./api/georgia.js",
   "/api/georgia-finance": "./api/georgia-finance.js",
   "/api/georgia-undercover": "./api/georgia-undercover.js",
+  "/api/georgia-consumer": "./api/georgia-consumer.js",
   "/api/state-undercover": "./api/state-undercover.js",
 };
 

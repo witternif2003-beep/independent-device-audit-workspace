@@ -15,12 +15,12 @@ const BUNDLES = [
   {
     output: "index.html",
     head: path.join(PUBLIC, "index.html"),
-    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-2d.html", "index-2e.html", "index-3-treasury.html", "index-4-undercover.html", "index-3.html"],
+    parts: ["index-2.html", "index-2b.html", "index-2c.html", "index-2d.html", "index-2e.html", "index-3-treasury.html", "index-4-undercover.html", "index-5-consumer.html", "index-3.html"],
   },
   {
     output: "app.js",
     head: null,
-    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js", "app-10.js", "app-11.js", "app-12.js", "app-13.js", "app-14.js", "app-15.js", "app-16.js", "app-17.js", "app-18.js", "app-19.js", "app-20.js"],
+    parts: ["app-1.js", "app-1b.js", "app-2.js", "app-3.js", "app-4.js", "app-5.js", "app-6.js", "app-7.js", "app-8.js", "app-9.js", "app-10.js", "app-11.js", "app-12.js", "app-13.js", "app-14.js", "app-15.js", "app-16.js", "app-17.js", "app-18.js", "app-19.js", "app-20.js", "app-21.js", "app-22.js"],
   },
   {
     output: "live.css",
@@ -84,8 +84,14 @@ async function assemble({ output, head, parts }) {
         .replaceAll("#view-treasury", "#view-undercover")
         .replaceAll('[data-view="treasury"]', '[data-view="undercover"]'),
     );
-    chunks.push(await readFile(path.join(FRAGMENTS, "live-11.css"), "utf8"));
-  }
+          chunks.push(await readFile(path.join(FRAGMENTS, "live-11.css"), "utf8"));
+      chunks.push(
+        treasury
+          .replaceAll("#view-treasury", "#view-consumer")
+          .replaceAll('[data-view="treasury"]', '[data-view="consumer"]'),
+      );
+      chunks.push(await readFile(path.join(FRAGMENTS, "live-12.css"), "utf8"));
+    }
   await writeFile(path.join(TARGET, output), chunks.join(""));
   console.log(`Assembled ${output} from ${parts.length} fragment(s)${head ? " plus its head" : ""}.`);
 }
