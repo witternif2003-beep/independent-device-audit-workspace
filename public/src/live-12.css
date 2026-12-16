@@ -425,6 +425,76 @@
 #view-consumer .dossier-table tbody tr:hover { background: #fdf5f4; }
 #view-consumer .dossier-table-wrap { scrollbar-gutter: stable; }
 
+/* Unreported authority matters — panel and dossier addendum */
+#view-consumer .gc-unreported { display: grid; gap: 12px; margin-top: 12px; }
+#view-consumer .gc-unrep-summary,
+#view-consumer .gc-addendum-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+#view-consumer .gc-unrep-summary article,
+#view-consumer .gc-addendum-stats article {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid #ecd9ad;
+  border-top: 3px solid #b0892e;
+  background: #fffdf5;
+}
+#view-consumer .gc-addendum-stats article { border-color: var(--gf-line); border-top-color: var(--gf-navy); background: #fffdf8; }
+#view-consumer .gc-unrep-summary strong,
+#view-consumer .gc-addendum-stats strong { color: var(--gf-navy); font: 23px/1.05 var(--serif); }
+#view-consumer .gc-unrep-summary p,
+#view-consumer .gc-addendum-stats p { margin: 0; color: #3d4562; font-size: 10.5px; line-height: 1.55; }
+#view-consumer .gc-unrep-summary em { justify-self: start; font-style: normal; }
+#view-consumer .gc-unrep-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 9px;
+}
+#view-consumer .gc-unrep-card {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid #ecd9ad;
+  border-left: 4px solid #b0892e;
+  background: #fffdf5;
+}
+#view-consumer .gc-unrep-card.is-live { border-left-color: #2f7d4f; }
+#view-consumer .gc-unrep-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#view-consumer .gc-unrep-ref { color: #7a5a12; font: 10px var(--mono); letter-spacing: .06em; }
+#view-consumer .gc-unrep-date { margin-left: auto; color: #5c6079; font: 9px var(--mono); }
+#view-consumer .gc-unrep-card > b { color: var(--gf-navy); font-size: 12px; line-height: 1.55; }
+#view-consumer .gc-unrep-card p { margin: 0; color: #3d4562; font-size: 10.5px; line-height: 1.65; }
+#view-consumer .gc-unrep-meta { display: grid; gap: 3px; padding: 7px 8px; border: 1px dashed #e0c98f; background: rgba(255, 255, 255, .55); color: #33413c; font: 9.5px/1.55 var(--mono); }
+#view-consumer .gc-unrep-absence { padding-top: 6px; border-top: 1px dashed #e0c98f; color: #7d1820 !important; }
+#view-consumer .gc-unrep-card a,
+#view-consumer .gc-addendum-sub + a,
+#view-consumer .gc-county-matrix + p a { color: var(--gf-red); font: 10px var(--mono); text-decoration: underline; }
+#view-consumer .gc-addendum-stats { margin: 10px 0 12px; }
+#view-consumer .gc-addendum-sub { color: #5c6079; font-size: 10px; line-height: 1.55; }
+#view-consumer .gc-county-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 4px;
+  margin: 9px 0 10px;
+  padding: 9px;
+  border: 1px solid #ecd9ad;
+  background: #fffdf5;
+}
+#view-consumer .gc-county-cell {
+  display: grid;
+  gap: 1px;
+  padding: 5px 6px;
+  border: 1px solid rgba(176, 137, 46, .28);
+  background: rgba(255, 255, 255, .7);
+}
+#view-consumer .gc-county-cell b { color: var(--gf-navy); font: 9.5px var(--mono); letter-spacing: .01em; }
+#view-consumer .gc-county-cell em { color: #6b7092; font: 8.5px var(--mono); font-style: normal; }
+#view-consumer .gc-county-cell.is-focus { border-color: var(--gf-red); background: #fdf2f3; box-shadow: inset 0 0 0 1px rgba(178, 34, 52, .22); }
+#view-consumer .gc-county-cell.is-focus b { color: #7d1820; }
+
 /* Nav state for this tab only */
 [data-view="consumer"].is-active {
   border-color: #2f3a5c;
@@ -438,11 +508,16 @@
   #view-consumer .gc-lanes { grid-template-columns: minmax(0, 1fr); }
   #view-consumer .gc-lane-rows { grid-template-columns: minmax(0, 1fr); max-height: 520px; }
   #view-consumer .gc-pop-grid { grid-template-columns: minmax(0, 1fr); }
+  #view-consumer .gc-unrep-summary,
+  #view-consumer .gc-addendum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #view-consumer .uc-jump { position: static; }
 }
 @media (max-width: 680px) {
   #view-consumer .gf-controls { position: static; }
   #view-consumer .gc-glass-wrap { padding: 10px; }
+  #view-consumer .gc-unrep-summary,
+  #view-consumer .gc-addendum-stats { grid-template-columns: minmax(0, 1fr); }
+  #view-consumer .gc-county-matrix { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   #view-consumer .uc-top { right: 14px; bottom: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
