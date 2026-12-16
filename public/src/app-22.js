@@ -10,36 +10,82 @@ function gcDossierHtml(payload) {
   const gate = payload.live_gate;
   const population = payload.population;
   const addendum = record.addendum ?? payload.unreported_addendum ?? null;
+  const contaminants = addendum?.contaminants ?? payload.contaminants ?? null;
+  const contaminantDetectedRows = (contaminants?.detected ?? []).map((row) => [
+    `<span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span>`,
+    `<b>${esc(row.entity)}</b><br><span class="gc-addendum-sub">${esc(row.ref)} &middot; ${esc(row.county)} &middot; ${esc(row.date)}</span>`,
+    esc(row.type),
+    esc(row.issue),
+    esc(row.action),
+    `<b>${esc(row.source)}</b>${row.url ? `<br><a href="${esc(row.url)}" target="_blank" rel="noopener">Open source</a>` : ""}`,
+  ]);
+  const contaminantUndetectedRows = (contaminants?.undetected ?? []).map((row) => [
+    `<span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span>`,
+    `<b>${esc(row.subject ?? row.entity)}</b><br><span class="gc-addendum-sub">${esc(row.ref)} &middot; ${esc(row.county || "All 159 counties")} &middot; ${esc(row.date)}</span>`,
+    esc(row.type),
+    esc(row.issue),
+    `<b>${esc(row.absence)}</b>`,
+    esc(row.source),
+  ]);
+  const contaminantClassCards = (contaminants?.classes ?? []).map((item) => `<article class="gc-contam-class gc-contam-${esc(item.id)}">
+    <header><span class="gc-contam-chip gc-strobe">${esc(item.label)}</span><span class="badge is-open">DETECTED ${esc(item.counts.detected)} &middot; UNDETECTED ${esc(item.counts.undetected)}</span></header>
+    <b>${esc(item.label)} CONTAMINANTS</b>
+    <p><b>EXAMPLES:</b> ${esc(item.examples)}</p>
+    <p><b>AUTHORITY:</b> ${esc(item.authority)}</p>
+    <p><b>DETECTED RULE:</b> ${esc(item.detected_rule)}</p>
+    <p><b>UNDETECTED RULE:</b> ${esc(item.undetected_rule)}</p>
+  </article>`).join("");
+  const contaminantCountyMatrix = (addendum?.counties ?? []).map((county) => `<span class="gc-county-cell${county.name === record.county ? " is-focus" : ""}"><b>${esc(county.name)}</b><em>${esc(county.seat)}</em></span>`).join("");
+  const contaminantHtml = contaminants ? `
+      <h4 id="gc-sec-9">9. Contaminant addendum — biological, chemical and nuclear contaminants</h4>
+      <p class="dossier-p"><b>${esc(contaminants.label)}</b>. This addendum combines detected public recall and warning records with undetected source gaps for biological, chemical and nuclear contaminants in consumer goods. Every record is applied to all 159 counties and all active state entities as an exposure watch. The source authorities are ${esc(contaminants.source_authority)}. No entity is accused unless a public source names it, and no county-level contamination count is published.</p>
+      <div class="gc-addendum-stats">
+        <article><span class="mono-label">DETECTED CONTAMINANTS</span><strong>${esc(contaminants.counts.detected)}</strong><p>Public recall and warning records in the reference snapshot and live GDA feed.</p></article>
+        <article><span class="mono-label">UNDETECTED CONTAMINANTS</span><strong>${esc(contaminants.counts.undetected)}</strong><p>Explicit source gaps. An absence is not proof that no contamination occurred.</p></article>
+        <article><span class="mono-label">COUNTIES APPLIED</span><strong>${esc(contaminants.counties)} / 159</strong><p>Every Georgia county receives the same contaminant exposure watch.</p></article>
+        <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${esc(Number(contaminants.entity_universe?.active_entities ?? 1490658).toLocaleString("en-US"))}</strong><p>All active entities. This is not a count of contaminated entities.</p></article>
+      </div>
+      <div class="gc-contam-classes">${contaminantClassCards}</div>
+      <h5>Detected biological, chemical and nuclear contaminants — all public records</h5>
+      ${dossierTable(["<b>CLASS</b>", "<b>SUBJECT / PLACE / DATE</b>", "<b>RECORD TYPE</b>", "<b>CONTAMINANT / ISSUE</b>", "<b>ACTION</b>", "<b>SOURCE</b>"], contaminantDetectedRows)}
+      <h5>Undetected biological, chemical and nuclear contaminants — all source gaps</h5>
+      ${dossierTable(["<b>CLASS</b>", "<b>SUBJECT / COVERAGE / DATE</b>", "<b>RECORD TYPE</b>", "<b>ISSUE</b>", "<b>ABSENCE</b>", "<b>SOURCE</b>"], contaminantUndetectedRows)}
+      <h5>159-county contaminant application matrix — exposure watch, not a local violation finding</h5>
+      <p class="dossier-p">Every county below is marked <b>APPLIED — EXPOSURE WATCH</b> for detected and undetected biological, chemical and nuclear contaminants. No county-specific record is created for an unnamed business.</p>
+      <div class="gc-county-matrix" aria-label="All 159 Georgia counties applied to contaminant watch">${contaminantCountyMatrix}</div>
+      <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(contaminants.application_rule)}</p>
+      <ul class="dossier-list">${contaminants.limits.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+  ` : "";
   const unreportedMatters = addendum?.unreported_matters ?? [];
   const universe = addendum?.entity_universe ?? { counties: 159, active_entities: 1490658, llcs: 1157808, establishments: 397430, as_of: "December 9, 2026" };
   const unreportedRows = unreportedMatters.map((row) => [
     `<b>${esc(row.ref)}</b>`,
     `<b>${esc(row.entity)}</b><br><span class="gc-addendum-sub">${esc(row.source_title)}</span>`,
     esc(row.date),
-    `${esc(row.type)}<br><span class="gc-addendum-sub">${esc(row.action)}</span>`,
+    `${esc(row.type)}<br><span class="gc-addendum-sub">${esc(row.action)}</span><br><span class="gc-addendum-sub"><b>EXACT RELEASE TERMS:</b> ${esc(row.terms ?? row.action)}</span>`,
     `<b>${esc(row.money)}</b>`,
     `<span class="badge ${row.live_confirmed ? "is-clear" : "is-open"}">${row.live_confirmed ? "LIVE — AG FEED CONFIRMED" : "REFERENCE"}</span><br><a href="${esc(row.url)}" target="_blank" rel="noopener">Official AG release</a>`,
   ]);
   const countyMatrix = (addendum?.counties ?? []).map((county) => `<span class="gc-county-cell${county.name === record.county ? " is-focus" : ""}"><b>${esc(county.name)}</b><em>${esc(county.seat)}</em></span>`).join("");
   const unreportedLive = unreportedMatters.filter((row) => row.live_confirmed).length;
   const addendumHtml = addendum ? `
-      <h4 id="gc-sec-8">8. Unreported authority addendum — all 159 counties and all state entities</h4>
-      <p class="dossier-p"><b>${esc(addendum.label)}</b>. These official Georgia Attorney General Consumer Protection Division releases were not in the prior 64-item reference snapshot. Each matter is applied to all 159 counties and all active state entities as an exposure watch. ${
+      <h4 id="gc-sec-8">8. Source-reported authority addendum — matters omitted from the prior snapshot</h4>
+      <p class="dossier-p"><b>${esc(addendum.label)}</b>. These official Georgia Attorney General Consumer Protection Division releases are reported by the source authority but were omitted from the prior 64-item reference snapshot. Each release is applied to all 159 counties and all active state entities as an exposure watch. ${
         addendum.current_matter_ref
-          ? `This record is unreported authority matter <b>${esc(addendum.current_matter_ref)}</b>.`
-          : "This record is not itself an unreported authority matter. The full authority addendum applies to it with the same limits."
+          ? `This record is source-reported authority matter <b>${esc(addendum.current_matter_ref)}</b>.`
+          : "This record is not itself a source-reported authority matter. The full authority addendum applies to it with the same limits."
       } No county-level allocation, county violation count or entity-level count is published, and this application is not a finding that any county, entity or person violated the law.</p>
       <div class="gc-addendum-stats">
-        <article><span class="mono-label">UNREPORTED MATTERS</span><strong>${esc(unreportedMatters.length)}</strong><p>Official AG CPD releases missing from the prior snapshot.</p></article>
+        <article><span class="mono-label">SOURCE-REPORTED RELEASES</span><strong>${esc(unreportedMatters.length)}</strong><p>Official AG CPD releases in the live feed that were omitted from the prior snapshot.</p></article>
         <article><span class="mono-label">LIVE CONFIRMED</span><strong>${esc(unreportedLive)} / ${esc(unreportedMatters.length)}</strong><p>Confirmed in the AG release page fetched on this request.</p></article>
         <article><span class="mono-label">COUNTIES APPLIED</span><strong>${esc(universe.counties)} / 159</strong><p>Every Georgia county receives the same exposure watch.</p></article>
         <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${esc(Number(universe.active_entities).toLocaleString("en-US"))}</strong><p>All active entities as of ${esc(universe.as_of)}, including ${esc(Number(universe.llcs).toLocaleString("en-US"))} LLCs. Not a violation count.</p></article>
       </div>
-      <h5>Unreported authority matters — source releases and limits</h5>
-      ${dossierTable(["<b>REF</b>", "<b>MATTER / OFFICIAL RELEASE</b>", "<b>DATE</b>", "<b>TYPE / ACTION</b>", "<b>PENALTY / TERM</b>", "<b>LIVE CONFIRMATION</b>"], unreportedRows)}
+      <h5>Source-reported authority releases — exact release terms and limits</h5>
+      ${dossierTable(["<b>REF</b>", "<b>MATTER / OFFICIAL RELEASE</b>", "<b>DATE</b>", "<b>TYPE / ACTION / EXACT RELEASE TERMS</b>", "<b>PENALTY / TERM</b>", "<b>LIVE CONFIRMATION</b>"], unreportedRows)}
       <h5>159-county application matrix — exposure watch, not a local violation finding</h5>
       <p class="dossier-p">This record belongs to <b>${esc(record.county)} County</b> (${esc(record.seat)}). Every county below is marked <b>APPLIED — EXPOSURE WATCH</b>. No county-specific record is created for an unnamed business.</p>
-      <div class="gc-county-matrix" aria-label="All 159 Georgia counties applied to unreported authority matters">${countyMatrix}</div>
+      <div class="gc-county-matrix" aria-label="All 159 Georgia counties applied to source-reported authority matters">${countyMatrix}</div>
       <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(addendum.application_rule)}</p>
       <p class="dossier-foot"><b>ENTITY UNIVERSE LIMIT:</b> ${esc(universe.limit)}</p>
   ` : "";
@@ -129,7 +175,8 @@ function gcDossierHtml(payload) {
     <button type="button" data-gc-jump="gc-sec-5">5 · 11 statutes</button>
     <button type="button" data-gc-jump="gc-sec-6">6 · Penalty matrix</button>
     <button type="button" data-gc-jump="gc-sec-7">7 · Method &amp; live gate</button>
-    <button type="button" data-gc-jump="gc-sec-8">8 · Unreported addendum</button>
+    <button type="button" data-gc-jump="gc-sec-8">8 · Source-reported addendum</button>
+    <button type="button" data-gc-jump="gc-sec-9">9 · Contaminant addendum</button>
   </nav>`;
 
   return `<article class="gf-dossier-body gc-dossier-body ${laneClass}">
@@ -231,6 +278,7 @@ function gcDossierHtml(payload) {
       </section>
 
       ${addendumHtml}
+      ${contaminantHtml}
 
       <p class="dossier-foot">${esc(payload.note)}</p>
     </section>
