@@ -9,6 +9,40 @@ function gcDossierHtml(payload) {
   const live = payload.live_sources;
   const gate = payload.live_gate;
   const population = payload.population;
+  const addendum = record.addendum ?? payload.unreported_addendum ?? null;
+  const unreportedMatters = addendum?.unreported_matters ?? [];
+  const universe = addendum?.entity_universe ?? { counties: 159, active_entities: 1490658, llcs: 1157808, establishments: 397430, as_of: "December 9, 2026" };
+  const unreportedRows = unreportedMatters.map((row) => [
+    `<b>${esc(row.ref)}</b>`,
+    `<b>${esc(row.entity)}</b><br><span class="gc-addendum-sub">${esc(row.source_title)}</span>`,
+    esc(row.date),
+    `${esc(row.type)}<br><span class="gc-addendum-sub">${esc(row.action)}</span>`,
+    `<b>${esc(row.money)}</b>`,
+    `<span class="badge ${row.live_confirmed ? "is-clear" : "is-open"}">${row.live_confirmed ? "LIVE — AG FEED CONFIRMED" : "REFERENCE"}</span><br><a href="${esc(row.url)}" target="_blank" rel="noopener">Official AG release</a>`,
+  ]);
+  const countyMatrix = (addendum?.counties ?? []).map((county) => `<span class="gc-county-cell${county.name === record.county ? " is-focus" : ""}"><b>${esc(county.name)}</b><em>${esc(county.seat)}</em></span>`).join("");
+  const unreportedLive = unreportedMatters.filter((row) => row.live_confirmed).length;
+  const addendumHtml = addendum ? `
+      <h4 id="gc-sec-8">8. Unreported authority addendum — all 159 counties and all state entities</h4>
+      <p class="dossier-p"><b>${esc(addendum.label)}</b>. These official Georgia Attorney General Consumer Protection Division releases were not in the prior 64-item reference snapshot. Each matter is applied to all 159 counties and all active state entities as an exposure watch. ${
+        addendum.current_matter_ref
+          ? `This record is unreported authority matter <b>${esc(addendum.current_matter_ref)}</b>.`
+          : "This record is not itself an unreported authority matter. The full authority addendum applies to it with the same limits."
+      } No county-level allocation, county violation count or entity-level count is published, and this application is not a finding that any county, entity or person violated the law.</p>
+      <div class="gc-addendum-stats">
+        <article><span class="mono-label">UNREPORTED MATTERS</span><strong>${esc(unreportedMatters.length)}</strong><p>Official AG CPD releases missing from the prior snapshot.</p></article>
+        <article><span class="mono-label">LIVE CONFIRMED</span><strong>${esc(unreportedLive)} / ${esc(unreportedMatters.length)}</strong><p>Confirmed in the AG release page fetched on this request.</p></article>
+        <article><span class="mono-label">COUNTIES APPLIED</span><strong>${esc(universe.counties)} / 159</strong><p>Every Georgia county receives the same exposure watch.</p></article>
+        <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${esc(Number(universe.active_entities).toLocaleString("en-US"))}</strong><p>All active entities as of ${esc(universe.as_of)}, including ${esc(Number(universe.llcs).toLocaleString("en-US"))} LLCs. Not a violation count.</p></article>
+      </div>
+      <h5>Unreported authority matters — source releases and limits</h5>
+      ${dossierTable(["<b>REF</b>", "<b>MATTER / OFFICIAL RELEASE</b>", "<b>DATE</b>", "<b>TYPE / ACTION</b>", "<b>PENALTY / TERM</b>", "<b>LIVE CONFIRMATION</b>"], unreportedRows)}
+      <h5>159-county application matrix — exposure watch, not a local violation finding</h5>
+      <p class="dossier-p">This record belongs to <b>${esc(record.county)} County</b> (${esc(record.seat)}). Every county below is marked <b>APPLIED — EXPOSURE WATCH</b>. No county-specific record is created for an unnamed business.</p>
+      <div class="gc-county-matrix" aria-label="All 159 Georgia counties applied to unreported authority matters">${countyMatrix}</div>
+      <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(addendum.application_rule)}</p>
+      <p class="dossier-foot"><b>ENTITY UNIVERSE LIMIT:</b> ${esc(universe.limit)}</p>
+  ` : "";
   const quarantined = gate.state === "QUARANTINED";
   const laneClass = record.lane === "DETECTED" ? "is-detected" : record.lane === "UNDETECTED" ? "is-undetected" : "is-absence";
 
@@ -95,6 +129,7 @@ function gcDossierHtml(payload) {
     <button type="button" data-gc-jump="gc-sec-5">5 · 11 statutes</button>
     <button type="button" data-gc-jump="gc-sec-6">6 · Penalty matrix</button>
     <button type="button" data-gc-jump="gc-sec-7">7 · Method &amp; live gate</button>
+    <button type="button" data-gc-jump="gc-sec-8">8 · Unreported addendum</button>
   </nav>`;
 
   return `<article class="gf-dossier-body gc-dossier-body ${laneClass}">
@@ -194,6 +229,8 @@ function gcDossierHtml(payload) {
         ])}</div>
         <p class="dossier-foot">One live CISA KEV advisory routed to this desk's transport. It says nothing about the named entity, county, business or consumer record.</p>
       </section>
+
+      ${addendumHtml}
 
       <p class="dossier-foot">${esc(payload.note)}</p>
     </section>
