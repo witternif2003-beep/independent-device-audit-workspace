@@ -5,7 +5,7 @@
 
 VIEW_LABEL.consumer = "UNDETECTED GEORGIA STATE CONSUMER VIOLATIONS";
 
-const GC_AUTOLOAD_MS = 3500;
+const GC_AUTOLOAD_MS = 3000;
 const GC_BATCH = 25;
 const GC_LANES = ["DETECTED", "UNDETECTED", "ABSENCE"];
 const GC_LANE_META = {
@@ -362,13 +362,39 @@ function gcRenderUnreported() {
   <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(universe?.limit ?? "Applied as an exposure watch. No county allocation, county violation count or entity-level count is published.")}</p>`;
 }
 
+function gcContaminantStatus() {
+  const data = state.consumer.contaminants;
+  if (!data?.counts) return;
+  const time = data.updated_at ? ` \u00b7 ${data.updated_at.slice(11, 19)} UTC` : "";
+  gcText("gc-contaminant-period", `${data.counts.detected} DETECTED \u00b7 ${data.counts.undetected} UNDETECTED \u00b7 ${data.counts.detected_live ?? 0} LIVE${time}`);
+}
+
+function gcContaminantSig(data) {
+  if (!data) return "";
+  return JSON.stringify([
+    data.counts,
+    (data.detected ?? []).map((row) => [row.ref, row.class_id, row.entity, row.live]),
+    (data.undetected ?? []).map((row) => [row.ref, row.class_id, row.issue]),
+  ]);
+}
+
+function gcUnreportedSig(rows) {
+  if (!rows) return "";
+  return JSON.stringify(rows.map((row) => [row.ref, row.kind, row.live_confirmed, row.source_title]));
+}
+
+function gcLiveSig(live) {
+  if (!live) return "";
+  return JSON.stringify([live.checked_at, (live.sources ?? []).map((source) => [source.id, source.ok, source.item_count, source.http_status])]);
+}
+
 function gcRenderContaminants() {
   const target = $("gc-contaminants");
   if (!target) return;
   const data = state.consumer.contaminants;
   if (!data) return;
   const counts = data.counts;
-  gcText("gc-contaminant-period", `${counts.detected} DETECTED \u00b7 ${counts.undetected} UNDETECTED`);
+  gcContaminantStatus();
   const classCards = data.classes.map((item) => `<article class="gc-contam-class gc-contam-${esc(item.id)}">
     <header><span class="gc-contam-chip gc-strobe">${esc(item.label)}</span><span class="badge is-open">DETECTED ${esc(item.counts.detected)} \u00b7 UNDETECTED ${esc(item.counts.undetected)}</span></header>
     <b>${esc(item.label)} CONTAMINANTS</b>
@@ -378,7 +404,7 @@ function gcRenderContaminants() {
     <p><b>UNDETECTED RULE:</b> ${esc(item.undetected_rule)}</p>
   </article>`).join("");
   const detectedCards = data.detected.map((row) => `<article class="gc-contam-record gc-contam-${esc(row.class_id)}">
-    <header><span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span><span class="gc-contam-ref">${esc(row.ref)}</span><span class="badge ${row.live ? "is-clear" : "is-open"}">${row.live ? "LIVE GDA" : "DETECTED REFERENCE"}</span></header>
+    <header><span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span><span class="gc-contam-ref">${esc(row.ref)}</span><span class="badge ${row.live ? "is-clear" : "is-open"}">${row.live ? `LIVE ${esc(row.live_source || "SOURCE")}` : "DETECTED REFERENCE"}</span></header>
     <b>${esc(row.entity)}</b>
     <p><b>COUNTY:</b> ${esc(row.county)} &middot; <b>DATE:</b> ${esc(row.date)}</p>
     <p><b>TYPE:</b> ${esc(row.type)}</p>
@@ -395,8 +421,10 @@ function gcRenderContaminants() {
     <p><b>ABSENCE:</b> ${esc(row.absence)}</p>
     <p class="gc-contam-source"><b>SOURCE:</b> ${esc(row.source)}</p>
   </article>`).join("");
+  const liveBreakdown = `${counts.detected_live_gda ?? 0} GDA \u00b7 ${counts.detected_live_fda ?? 0} FDA \u00b7 ${counts.detected_live_nrc ?? 0} NRC`;
+  const updated = data.updated_at ? `Last live refresh ${esc(data.updated_at.slice(11, 19))} UTC from GDA, FDA and NRC source feeds.` : "Live source refresh pending.";
   target.innerHTML = `<div class="gc-contam-summary">
-    <article><span class="mono-label">DETECTED CONTAMINANTS</span><strong>${esc(counts.detected)}</strong><p>Public recall and warning records in the reference snapshot and live GDA feed.</p><em class="badge is-open">DETECTED</em></article>
+    <article><span class="mono-label">DETECTED CONTAMINANTS</span><strong>${esc(counts.detected)}</strong><p>Public recall and warning records in the reference snapshot and live GDA, FDA and NRC feeds (${esc(liveBreakdown)}).</p><em class="badge is-open">DETECTED</em></article>
     <article><span class="mono-label">UNDETECTED CONTAMINANTS</span><strong>${esc(counts.undetected)}</strong><p>Explicit source gaps. An absence is not proof that no contamination occurred.</p><em class="badge is-overdue">UNDETECTED</em></article>
     <article><span class="mono-label">COUNTIES APPLIED</span><strong>${esc(data.counties)} / 159</strong><p>Every Georgia county receives the same contaminant exposure watch.</p><em class="badge is-open">EXPOSURE WATCH</em></article>
     <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${esc(Number(data.entity_universe?.active_entities ?? 1490658).toLocaleString("en-US"))}</strong><p>All active Georgia state entities. This is not a count of contaminated entities.</p><em class="badge is-overdue">LIMIT</em></article>
@@ -406,6 +434,7 @@ function gcRenderContaminants() {
   <div class="gc-contam-grid">${detectedCards}</div>
   <h5 class="gc-contam-heading">UNDETECTED CONTAMINANTS &mdash; ${esc(data.undetected.length)} SOURCE GAPS</h5>
   <div class="gc-contam-grid">${undetectedCards}</div>
+  <p class="dossier-foot"><b>LIVE REFRESH:</b> ${updated}</p>
   <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(data.application_rule)}</p>
   <ul class="dossier-list">${data.limits.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
 }
@@ -439,6 +468,9 @@ async function gcLoadBatch(batchIndex) {
   const hadPopulation = Boolean(state.consumer.population);
   const hadUnreported = Boolean(state.consumer.unreported);
   const hadContaminants = Boolean(state.consumer.contaminants);
+  const oldLiveSig = gcLiveSig(state.consumer.live);
+  const oldUnreportedSig = gcUnreportedSig(state.consumer.unreported);
+  const oldContaminantSig = gcContaminantSig(state.consumer.contaminants);
   state.consumer.rows = [...state.consumer.rows, ...added];
   state.consumer.batch = Math.max(state.consumer.batch, index);
   state.consumer.countyTotal = payload.county_total ?? state.consumer.countyTotal;
@@ -460,9 +492,8 @@ async function gcLoadBatch(batchIndex) {
   if (firstLoad) gcRenderLanes();
   else gcAppendRows(added);
   gcRenderMetrics();
-  if (!hadLive) gcRenderLive();
+  if (!hadLive || oldLiveSig !== gcLiveSig(state.consumer.live)) gcRenderLive();
   else if (state.consumer.live) {
-    // Update status line only; avoid rebuilding the source list every batch.
     const live = state.consumer.live;
     gcText("gc-live-tag", live.all_live ? "LIVE SOURCES" : `${live.live_count}/${live.source_total} LIVE`);
     gcText("gc-live-period", live.all_live ? `ALL ${live.live_count}/${live.source_total} LIVE` : `${live.live_count}/${live.source_total} LIVE`);
@@ -474,8 +505,9 @@ async function gcLoadBatch(batchIndex) {
     gcRenderStatutes();
     gcRenderPenalties();
   }
-  if (!hadUnreported) gcRenderUnreported();
-  if (!hadContaminants) gcRenderContaminants();
+  if (!hadUnreported || oldUnreportedSig !== gcUnreportedSig(state.consumer.unreported)) gcRenderUnreported();
+  if (!hadContaminants || oldContaminantSig !== gcContaminantSig(state.consumer.contaminants)) gcRenderContaminants();
+  else gcContaminantStatus();
   if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
   if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
 }
@@ -611,7 +643,7 @@ function gcExportBatch() {
       unreported_authority: state.consumer.unreported ?? null,
       entity_universe: state.consumer.entityUniverse ?? null,
       contaminants: state.consumer.contaminants ?? null,
-      note: "Source-bounded public record ledger. Live source checks cover the official Attorney General releases page and the GDA recalls page. Source-reported authority releases are official AG CPD releases omitted from the prior snapshot, applied to all 159 counties and all active state entities as an exposure watch. The reference snapshot is not a complete business register and does not allege a violation by an unnamed business.",
+      note: "Source-bounded public record ledger. Live source checks cover the official Attorney General releases page, the GDA recalls page, FDA recall feeds and NRC event notifications. The contaminant watch refreshes from those live GDA, FDA and NRC feeds on each batch. Source-reported authority releases are official AG CPD releases omitted from the prior snapshot, applied to all 159 counties and all active state entities as an exposure watch. The reference snapshot is not a complete business register and does not allege a violation by an unnamed business.",
       records: rows,
     };
     const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json;charset=utf-8" });
@@ -645,7 +677,7 @@ function gcExportDossier() {
       permalink: gcPermalink(id),
       source: new URL(`/api/georgia-consumer?id=${encodeURIComponent(id)}`, window.location.origin).toString(),
       separation: {
-        live: "Official Georgia Attorney General and Georgia Department of Agriculture pages fetched on this request; CISA KEV gate measured this tick.",
+        live: "Official Georgia Attorney General, Georgia Department of Agriculture, FDA and NRC pages fetched on this request; CISA KEV gate measured this tick.",
         reference: "Public-record reference snapshot dated December 16, 2026. Not a complete business register.",
         absences: "Explicit missing-data list. An absence is not a finding that no violation occurred.",
       },
