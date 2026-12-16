@@ -121,7 +121,7 @@ function gcRowHtml(row) {
     <span class="gir-county"><span class="gf-sector gf-sector-consumer">CP</span> ${esc(row.county)} Co. &middot; ${esc(row.scope)}</span>
     <span class="gir-term">${esc(row.entity_label)} &mdash; ${esc(row.category)}</span>
     <span class="gir-meta">${esc(row.place)} &middot; ${esc(row.date)} &middot; ${esc(row.statute)} &middot; ${esc(row.absences)} absences</span>
-    <span class="gir-live">${badge}<code>${esc(row.cve ?? "\u2014")}</code><b>${esc(row.score ?? "\u2014"吃)}</b></span>
+    <span class="gir-live">${badge}<code>${esc(row.cve ?? "\u2014")}</code><b>${esc(row.score ?? "\u2014")}</b></span>
   </button>`;
 }
 
