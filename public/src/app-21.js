@@ -1,0 +1,713 @@
+/* ---------------------------------------------------------------- */
+/* 10 — Undetected Georgia State Consumer Violations                  */
+/* Three glass lanes, all 159 counties, live authority checks.        */
+/* ---------------------------------------------------------------- */
+
+VIEW_LABEL.consumer = "UNDETECTED GEORGIA STATE CONSUMER VIOLATIONS";
+
+const GC_AUTOLOAD_MS = 3500;
+const GC_BATCH = 25;
+const GC_LANES = ["DETECTED", "UNDETECTED", "ABSENCE"];
+const GC_LANE_META = {
+  DETECTED: {
+    label: "DETECTED",
+    title: "DETECTED — LOGGED PUBLIC RECORD",
+    note: "Named enforcement, recall or warning record. A recall is not automatically an FBPA violation.",
+    empty: "No detected record is loaded yet in this lane. Continue the stream or raise the batch.",
+  },
+  UNDETECTED: {
+    label: "UNDETECTED",
+    title: "UNDETECTED — NO RECALL OR NO SOURCE NAMED",
+    note: "Documented failure to report or respond, or an outbreak without a recall. No automatic penalty.",
+    empty: "This lane starts after the first 159 county records have loaded. Continue the stream; the lane will fill without a ceiling.",
+  },
+  ABSENCE: {
+    label: "ABSENCES",
+    title: "ABSENCE — NO PUBLIC RECORD EXISTS",
+    note: "An explicit data gap. It is not a finding that no violation occurred.",
+    empty: "This lane starts after the detected and undetected lanes have walked the counties. Continue the stream to load the absence schedule.",
+  },
+};
+
+state.consumer = state.consumer ?? {
+  rows: [],
+  batch: 0,
+  countyTotal: 159,
+  lane: "DETECTED",
+  paused: false,
+  seq: null,
+  query: "",
+  selected: null,
+  cache: new Map(),
+  loading: false,
+  dossierLoading: false,
+  started: false,
+  timer: null,
+  date: null,
+  live: null,
+  population: null,
+  statutes: null,
+  penalties: null,
+  absenceRows: null,
+  jurisdiction: null,
+};
+if (!state.consumer.cache) state.consumer.cache = new Map();
+
+function gcText(id, value) {
+  const node = $(id);
+  if (node) node.textContent = value;
+}
+
+function gcPad(value, width) {
+  return String(value).padStart(width, "0");
+}
+
+function gcSerial(id) {
+  const match = String(id ?? "").toUpperCase().match(/^GC-(\d+)$/);
+  return match ? Number(match[1]) : null;
+}
+
+function gcFromLocation() {
+  return gcSerial(new URLSearchParams(window.location.search).get("gcv"));
+}
+
+function gcPermalink(id) {
+  const url = new URL(window.location.href);
+  url.hash = "consumer";
+  url.searchParams.delete("anomaly");
+  url.searchParams.delete("handler");
+  url.searchParams.delete("office");
+  url.searchParams.delete("post");
+  url.searchParams.delete("household");
+  url.searchParams.delete("undercover");
+  url.searchParams.delete("state");
+  url.searchParams.set("gcv", id);
+  return url.toString();
+}
+
+function gcStatus(message) {
+  gcText("gc-share-status", message);
+}
+
+function gcViewVisible() {
+  const view = $("view-consumer");
+  return Boolean(view) && !view.hidden && !document.hidden;
+}
+
+function gcRowHay(row) {
+  return `${row.anomaly_id} ${row.county} ${row.seat} ${row.entity_label} ${row.place} ${row.lane} ${row.category} ${row.term} ${row.source} ${row.statute} ${row.status} ${row.scope} ${row.date}`.toLowerCase();
+}
+
+function gcFilter(rows) {
+  const query = state.consumer.query.trim().toLowerCase();
+  const lane = state.consumer.lane;
+  return rows.filter((row) => {
+    if (row.lane !== lane) return false;
+    return !query || gcRowHay(row).includes(query);
+  });
+}
+
+function gcRowHtml(row) {
+  const selected = state.consumer.selected === row.anomaly_id;
+  const badge = row.live_match
+    ? `<span class="badge is-clear">LIVE FEED MATCH</span>`
+    : row.lane === "DETECTED"
+      ? `<span class="badge is-open">LOGGED REFERENCE</span>`
+      : row.lane === "UNDETECTED"
+        ? `<span class="badge is-open">NO RECALL / SOURCE</span>`
+        : `<span class="badge is-overdue">ABSENCE</span>`;
+  return `<button class="gf-index-row gc-row gc-row-${esc(row.lane)}${selected ? " is-selected" : ""}" type="button" data-gc-row="${esc(row.anomaly_id)}" aria-pressed="${selected}">
+    <span class="gir-id">${esc(row.anomaly_id)}</span>
+    <span class="gir-county"><span class="gf-sector gf-sector-consumer">CP</span> ${esc(row.county)} Co. &middot; ${esc(row.scope)}</span>
+    <span class="gir-term">${esc(row.entity_label)} &mdash; ${esc(row.category)}</span>
+    <span class="gir-meta">${esc(row.place)} &middot; ${esc(row.date)} &middot; ${esc(row.statute)} &middot; ${esc(row.absences)} absences</span>
+    <span class="gir-live">${badge}<code>${esc(row.cve ?? "\u2014")}</code><b>${esc(row.score ?? "\u2014"吃)}</b></span>
+  </button>`;
+}
+
+function gcLaneRowsHtml(lane) {
+  const meta = GC_LANE_META[lane];
+  const rows = state.consumer.rows.filter((row) => row.lane === lane);
+  const query = state.consumer.query.trim().toLowerCase();
+  const visible = query ? rows.filter((row) => gcRowHay(row).includes(query)) : rows;
+  const header = `<div class="gc-lane-head gc-lane-head-${esc(lane)}">
+    <div><span class="mono-label">GLASS LANE · ${esc(meta.label)}</span><b>${esc(meta.title)}</b></div>
+    <span>${rows.length} loaded &middot; ${visible.length} shown</span>
+  </div>
+  <p class="gc-lane-note">${esc(meta.note)}</p>`;
+  if (!rows.length) {
+    return `${header}<div class="chain-empty">${esc(meta.empty)}</div>`;
+  }
+  if (!visible.length) {
+    return `${header}<div class="chain-empty">No record matches this filter in the ${esc(meta.label)} lane.</div>`;
+  }
+  return `${header}<div class="gc-lane-rows">${visible.map(gcRowHtml).join("")}</div>`;
+}
+
+function gcRenderLanes() {
+  const target = $("gc-index");
+  if (!target) return;
+  target.innerHTML = GC_LANES.map((lane) => `<section class="gc-lane gc-lane-${esc(lane)}${state.consumer.lane === lane ? " is-active" : ""}" data-gc-lane-panel="${esc(lane)}" ${state.consumer.lane === lane ? "" : "hidden"}>
+    <div class="gc-lane-inner">${gcLaneRowsHtml(lane)}</div>
+  </section>`).join("");
+}
+
+function gcAppendRows(rows) {
+  const target = $("gc-index");
+  if (!target) return;
+  const query = state.consumer.query.trim().toLowerCase();
+  for (const lane of GC_LANES) {
+    const panel = target.querySelector(`[data-gc-lane-panel="${lane}"] .gc-lane-inner`);
+    if (!panel) continue;
+    const laneRows = state.consumer.rows.filter((row) => row.lane === lane);
+    const arriving = rows.filter((row) => row.lane === lane);
+    const shown = query ? laneRows.filter((row) => gcRowHay(row).includes(query)).length : laneRows.length;
+    const headCount = panel.querySelector(".gc-lane-head > span");
+    if (headCount) headCount.textContent = `${laneRows.length} loaded · ${shown} shown`;
+    if (query) {
+      panel.innerHTML = gcLaneRowsHtml(lane);
+      continue;
+    }
+    if (!arriving.length) continue;
+    const box = panel.querySelector(".gc-lane-rows");
+    if (box) {
+      box.insertAdjacentHTML("beforeend", arriving.map((row) => gcRowHtml(row).replace('class="gf-index-row', 'class="gf-index-row gc-new')).join(""));
+    } else {
+      panel.innerHTML = gcLaneRowsHtml(lane);
+    }
+  }
+}
+
+function gcRenderMetrics() {
+  const rows = state.consumer.rows;
+  const counts = { DETECTED: 0, UNDETECTED: 0, ABSENCE: 0 };
+  for (const row of rows) counts[row.lane] = (counts[row.lane] ?? 0) + 1;
+  gcText("gc-count", rows.length);
+  gcText("gc-detected-count", counts.DETECTED);
+  gcText("gc-gap-count", counts.UNDETECTED + counts.ABSENCE);
+  gcText("gc-counties", new Set(rows.map((row) => row.county)).size);
+  gcText("gc-lane-detected", counts.DETECTED);
+  gcText("gc-lane-undetected", counts.UNDETECTED);
+  gcText("gc-lane-absence", counts.ABSENCE);
+  const filtered = gcFilter(rows);
+  gcText("gc-filter-count", `${filtered.length} / ${rows.length}`);
+  const exportButton = $("gc-batch-export");
+  if (exportButton) exportButton.disabled = rows.length === 0;
+  gcText(
+    "gc-stream",
+    state.consumer.batch
+      ? `${state.consumer.paused ? "PAUSED" : "CONTINUOUS"} \u00b7 ${rows.length} LOADED \u00b7 NO CEILING \u00b7 SEQ ${state.consumer.seq ?? "\u2014"}`
+      : "AWAITING REGISTER",
+  );
+  const view = $("view-consumer");
+  if (view) {
+    view.classList.toggle("gc-paused", state.consumer.paused);
+    view.classList.toggle("gc-idle", !state.consumer.batch);
+  }
+  if (state.consumer.batch) {
+    gcText("gc-report-date", state.consumer.date ?? "TODAY");
+    gcText("gc-report-batch", `CONTINUOUS \u00b7 NO CEILING \u00b7 BATCH ${gcPad(state.consumer.batch, 2)}`);
+  }
+  const counties = new Set(rows.map((row) => row.county)).size;
+  gcText(
+    "gc-coverage",
+    `${counties} of ${state.consumer.countyTotal} counties loaded \u00b7 detected ${counts.DETECTED} \u00b7 undetected ${counts.UNDETECTED} \u00b7 absences ${counts.ABSENCE} \u00b7 3 separate glass lanes \u00b7 no ceiling`,
+  );
+}
+
+function gcRenderLaneChrome() {
+  for (const button of document.querySelectorAll("#gc-lanes [data-gc-lane]")) {
+    const on = button.dataset.gcLane === state.consumer.lane;
+    button.classList.toggle("is-active", on);
+    button.setAttribute("aria-pressed", String(on));
+  }
+  const note = {
+    DETECTED: "DETECTED: a named business or event appears in a public enforcement, recall or warning record. A recall is not automatically an FBPA violation. A county exposure watch record does not claim the business is in that county unless the scope says LOCAL.",
+    UNDETECTED: "UNDETECTED: a documented failure to report or respond, or an outbreak that ended or continued without a recall because no source was named. These records are not findings of a violation against an unnamed business.",
+    ABSENCE: "ABSENCES: no public dataset exists for this county and question. An absence is not proof that no violation occurred. It marks a limit of the public record.",
+  };
+  gcText("gc-glass-note", note[state.consumer.lane]);
+  for (const panel of document.querySelectorAll("#gc-index [data-gc-lane-panel]")) {
+    const on = panel.dataset.gcLanePanel === state.consumer.lane;
+    panel.hidden = !on;
+    panel.classList.toggle("is-active", on);
+  }
+}
+
+function gcSelectLane(lane) {
+  if (!GC_LANES.includes(lane)) return;
+  state.consumer.lane = lane;
+  gcRenderLaneChrome();
+  gcRenderMetrics();
+}
+
+function gcRenderLive() {
+  const target = $("gc-live-sources");
+  if (!target) return;
+  const live = state.consumer.live;
+  if (!live) return;
+  gcText("gc-live-period", live.all_live ? `ALL ${live.live_count}/${live.source_total} LIVE` : `${live.live_count}/${live.source_total} LIVE`);
+  gcText("gc-live-tag", live.all_live ? "LIVE SOURCES" : `${live.live_count}/${live.source_total} LIVE`);
+  gcText(
+    "gc-live-check",
+    live.all_live
+      ? `LIVE SOURCE CHECK \u00b7 ${live.live_count}/${live.source_total} OFFICIAL PAGES RESPONDED \u00b7 ${live.checked_at.slice(11, 19)} UTC`
+      : `PARTIAL SOURCE CHECK \u00b7 ${live.live_count}/${live.source_total} OFFICIAL PAGES RESPONDED \u00b7 ${live.checked_at.slice(11, 19)} UTC`,
+  );
+  target.innerHTML = live.sources.map((source) => `<article class="gc-source-card ${source.ok ? "is-live" : "is-down"}">
+    <header>
+      <span class="badge ${source.ok ? "is-clear" : "is-overdue"}">${source.ok ? "LIVE" : "UNREACHABLE"}</span>
+      <b>${esc(source.short)}</b>
+      <span class="gc-source-count">${esc(source.item_count)} items</span>
+    </header>
+    <p><strong>${esc(source.agency)}</strong></p>
+    <p>${esc(source.title || source.role)}</p>
+    <div class="gc-source-meta"><span>HTTP ${esc(source.http_status || "ERR")}</span><span>${esc(source.checked_at.slice(11, 19))} UTC</span><a href="${esc(source.url)}" target="_blank" rel="noopener">Open official page</a></div>
+    ${source.ok && source.latest?.length ? `<ul class="gc-source-list">${source.latest.slice(0, 6).map((item) => `<li>${esc(item.date || "LIVE")} \u2014 ${esc(item.title)}</li>`).join("")}</ul>` : `<p class="gc-source-error">${esc(source.error || "No page items were returned.")}</p>`}
+  </article>`).join("");
+}
+
+function gcRenderPopulation() {
+  const target = $("gc-population");
+  if (!target) return;
+  const pop = state.consumer.population;
+  if (!pop) return;
+  const countyRows = Object.entries(pop.county_establishments).map(([name, row]) => [name, row]);
+  const table = `<div class="dossier-table-wrap"><table class="dossier-table gc-pop-table">
+    <thead><tr><th><b>COUNTY</b></th><th><b>ESTABLISHMENTS</b></th><th><b>PERIOD</b></th><th><b>STATUS</b></th><th><b>CORRECTION / NOTE</b></th></tr></thead>
+    <tbody>${countyRows.map(([name, row]) => `<tr><td><b>${esc(name)}</b></td><td><b>${esc(row.value.toLocaleString("en-US"))}</b></td><td>${esc(row.period)}</td><td><span class="badge ${row.status === "CONFIRMED" ? "is-clear" : "is-open"}">${esc(row.status)}</span></td><td>${esc(row.note)}</td></tr>`).join("")}</tbody>
+  </table></div>`;
+  target.innerHTML = `<div class="gc-pop-grid">
+    <article class="gc-pop-card"><span class="mono-label">TOTAL ESTABLISHMENTS &middot; MARCH 2026</span><strong>${esc(pop.establishments.value.toLocaleString("en-US"))}</strong><p><b>+${esc(pop.establishments.change_pct)}% annual increase</b> &middot; ${esc(pop.establishments.source)}</p><em class="badge is-clear">${esc(pop.establishments.status)}</em></article>
+    <article class="gc-pop-card"><span class="mono-label">ACTIVE ENTITIES &middot; DEC 9, 2026</span><strong>${esc(pop.entities.value.toLocaleString("en-US"))}</strong><p><b>${esc(pop.entities.llcs.toLocaleString("en-US"))} LLCs</b> &middot; ${esc(pop.entities.source)}</p><em class="badge is-clear">${esc(pop.entities.status)}</em></article>
+    <article class="gc-pop-card is-absent"><span class="mono-label">COUNTY MEDIAN</span><strong>536</strong><p><b>UNVERIFIED estimate.</b> ${esc(pop.median.note)}</p><em class="badge is-overdue">${esc(pop.median.status)}</em></article>
+  </div>
+  ${table}
+  <p class="dossier-foot"><b>COVERAGE ABSENCE:</b> ${esc(pop.coverage_gap)}</p>`;
+}
+
+function gcRenderAbsences() {
+  const target = $("gc-absences");
+  if (!target) return;
+  const rows = state.consumer.absenceRows;
+  if (!rows) return;
+  target.innerHTML = `<div class="gc-absence-grid">${rows.map((item, index) => `<article class="gc-absence-card ${item.status === "ABSENT" ? "is-absent" : "is-unverified"}">
+    <header><span class="gc-absence-num">${String(index + 1).padStart(2, "0")}</span><span class="badge ${item.status === "ABSENT" ? "is-overdue" : "is-open"}">${esc(item.status)}</span></header>
+    <b>${esc(item.title)}</b><p>${esc(item.note)}</p>
+  </article>`).join("")}</div>`;
+}
+
+function gcRenderStatutes() {
+  const target = $("gc-statutes");
+  if (!target) return;
+  const statutes = state.consumer.statutes;
+  if (!statutes) return;
+  target.innerHTML = `<div class="gc-statute-grid">${statutes.map((statute) => `<details class="gc-statute-card">
+    <summary><span class="gc-statute-id">${esc(statute.id)}</span><b>${esc(statute.name)}</b><span>${esc(statute.citation)}</span></summary>
+    <div class="gc-statute-body">
+      <p><b>AUTHORITY:</b> ${esc(statute.authority)}</p>
+      <p><b>STANDARD:</b> ${esc(statute.standard)}</p>
+      <h5>PROHIBITIONS / REQUIREMENTS</h5>
+      <ul class="dossier-list">${statute.provisions.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+      <h5>PENALTIES / REMEDIES</h5>
+      <ul class="dossier-list">${statute.penalties.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>
+    </div>
+  </details>`).join("")}</div>`;
+}
+
+function gcRenderPenalties() {
+  const target = $("gc-penalties");
+  if (!target) return;
+  const rows = state.consumer.penalties;
+  if (!rows) return;
+  target.innerHTML = `<div class="dossier-table-wrap"><table class="dossier-table gc-penalty-table">
+    <thead><tr><th><b>PENALTY / DOCKET</b></th><th><b>TERM</b></th><th><b>STATUS</b></th></tr></thead>
+    <tbody>${rows.map(([label, term, status]) => `<tr><td><b>${esc(label)}</b></td><td>${esc(term)}</td><td><span class="badge ${/UNVERIFIED|ABSENT|SEPARATE|CORRECTED/.test(status) ? "is-open" : "is-clear"}">${esc(status)}</span></td></tr>`).join("")}</tbody>
+  </table></div>
+  <p class="dossier-foot">${esc(GC_ENFORCEMENT_NOTE_FALLBACK)}</p>`;
+}
+
+const GC_ENFORCEMENT_NOTE_FALLBACK =
+  "The Attorney General's Consumer Protection Division enforces the Fair Business Practices Act and related statutes. A recall is a product-safety action. A consumer-protection violation is a legal finding. Public records rarely link the two, and no automatic penalty follows a recall.";
+
+async function gcLoadBatch(batchIndex) {
+  if (state.consumer.loading) return;
+  const index = Math.max(1, Math.floor(Number(batchIndex ?? state.consumer.batch + 1) || 1));
+  state.consumer.loading = true;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  let payload = null;
+  try {
+    const response = await fetch(`/api/georgia-consumer?batch=${index}&t=${Date.now()}`, {
+      headers: { accept: "application/json", "cache-control": "no-cache" },
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    payload = await response.json();
+  } catch (error) {
+    gcText("gc-stream", `SOURCE UNREACHABLE \u00b7 ${String(error.message).toUpperCase()}`);
+  } finally {
+    clearTimeout(timeout);
+    state.consumer.loading = false;
+  }
+  if (!payload || !Array.isArray(payload.anomalies)) return;
+  const seen = new Set(state.consumer.rows.map((row) => row.anomaly_id));
+  const added = payload.anomalies.filter((row) => !seen.has(row.anomaly_id));
+  const firstLoad = !state.consumer.rows.length;
+  const hadLive = Boolean(state.consumer.live);
+  const hadPopulation = Boolean(state.consumer.population);
+  state.consumer.rows = [...state.consumer.rows, ...added];
+  state.consumer.batch = Math.max(state.consumer.batch, index);
+  state.consumer.countyTotal = payload.county_total ?? state.consumer.countyTotal;
+  state.consumer.seq = payload.seq;
+  state.consumer.date = payload.report_date;
+  state.consumer.live = payload.live_sources ?? state.consumer.live;
+  state.consumer.population = payload.population ?? state.consumer.population;
+  state.consumer.penalties = payload.penalties ?? state.consumer.penalties;
+  state.consumer.statutes = payload.statutes ?? state.consumer.statutes;
+  state.consumer.jurisdiction = payload.jurisdiction ?? state.consumer.jurisdiction;
+  state.consumer.absenceRows = state.consumer.absenceRows ?? payload.absences ?? null;
+  if (state.consumer.absenceRows === null && payload.absences) state.consumer.absenceRows = payload.absences;
+  const pageY = window.scrollY;
+  const indexNode = $("gc-index");
+  const listTop = indexNode ? indexNode.scrollTop : 0;
+  if (firstLoad) gcRenderLanes();
+  else gcAppendRows(added);
+  gcRenderMetrics();
+  if (!hadLive) gcRenderLive();
+  else if (state.consumer.live) {
+    // Update status line only; avoid rebuilding the source list every batch.
+    const live = state.consumer.live;
+    gcText("gc-live-tag", live.all_live ? "LIVE SOURCES" : `${live.live_count}/${live.source_total} LIVE`);
+    gcText("gc-live-period", live.all_live ? `ALL ${live.live_count}/${live.source_total} LIVE` : `${live.live_count}/${live.source_total} LIVE`);
+    gcText("gc-live-check", live.all_live ? `LIVE SOURCE CHECK \u00b7 ${live.live_count}/${live.source_total} OFFICIAL PAGES RESPONDED \u00b7 ${live.checked_at.slice(11, 19)} UTC` : `PARTIAL SOURCE CHECK \u00b7 ${live.live_count}/${live.source_total} OFFICIAL PAGES RESPONDED \u00b7 ${live.checked_at.slice(11, 19)} UTC`);
+  }
+  if (!hadPopulation) {
+    gcRenderPopulation();
+    gcRenderAbsences();
+    gcRenderStatutes();
+    gcRenderPenalties();
+  }
+  if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
+  if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
+}
+
+/* ---------------------------------------------------------------- */
+/* Dossier                                                           */
+/* ---------------------------------------------------------------- */
+
+async function gcLoadDossier(id, force = false, reveal = false) {
+  if (!id || state.consumer.dossierLoading) return;
+  const cached = state.consumer.cache.get(id);
+  if (!force && cached) {
+    gcRenderDossier(reveal);
+    return;
+  }
+  state.consumer.dossierLoading = true;
+  const target = $("gc-dossier");
+  if (!cached && target) target.innerHTML = `<div class="chain-empty">Assembling the source-bounded dossier for ${esc(id)}\u2026</div>`;
+  try {
+    const response = await fetch(`/api/georgia-consumer?id=${encodeURIComponent(id)}&t=${Date.now()}`, {
+      headers: { accept: "application/json", "cache-control": "no-cache" },
+      cache: "no-store",
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    state.consumer.cache.set(id, payload);
+    if (state.consumer.selected === id) {
+      state.consumer.seq = payload.seq;
+      gcRenderDossier(reveal);
+    }
+  } catch (error) {
+    if (target && !cached) target.innerHTML = `<div class="chain-empty">Dossier unavailable: ${esc(error.message)}</div>`;
+  } finally {
+    state.consumer.dossierLoading = false;
+  }
+}
+
+function gcRenderDossier(reveal = false) {
+  const target = $("gc-dossier");
+  if (!target) return;
+  const id = state.consumer.selected;
+  if (!id) {
+    target.innerHTML = `<div class="chain-empty" id="gc-dossier-empty">Select any record in the register to open its full dossier. Every dossier belongs to one Georgia county and one lane, is dated today, and carries the live authority check, the public-record brief, bold metric rows with values and absences, the full statutory ledger, the penalty matrix and the exact limits of the record.</div>`;
+    gcText("gc-period", "NO RECORD SELECTED");
+    return;
+  }
+  const payload = state.consumer.cache.get(id);
+  if (!payload) return;
+  gcText("gc-period", `${payload.anomaly_id} \u00b7 ${payload.record.lane} \u00b7 SEQ ${payload.seq}`);
+  paint(target, gcDossierHtml(payload));
+  if (reveal && window.matchMedia("(max-width: 900px)").matches) {
+    $("gc-dossier-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function gcSelect(id) {
+  const serial = gcSerial(id);
+  if (!serial) return;
+  const normalized = `GC-${gcPad(serial, 4)}`;
+  state.consumer.selected = normalized;
+  const url = new URL(window.location.href);
+  url.searchParams.delete("anomaly");
+  url.searchParams.delete("handler");
+  url.searchParams.delete("office");
+  url.searchParams.delete("post");
+  url.searchParams.delete("household");
+  url.searchParams.delete("undercover");
+  url.searchParams.delete("state");
+  url.searchParams.set("gcv", normalized);
+  url.hash = "consumer";
+  window.history.replaceState(null, "", url);
+  const share = $("gc-share");
+  const input = $("gc-permalink");
+  if (share) share.hidden = false;
+  if (input) input.value = gcPermalink(normalized);
+  gcStatus("");
+  const pageY = window.scrollY;
+  gcRenderLanes();
+  if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
+  gcLoadDossier(normalized, true, true);
+}
+
+/* ---------------------------------------------------------------- */
+/* Permalink, export and stream plumbing                             */
+/* ---------------------------------------------------------------- */
+
+async function gcCopyPermalink() {
+  const id = state.consumer.selected;
+  const input = $("gc-permalink");
+  if (!id || !input) return;
+  const value = input.value || gcPermalink(id);
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(value);
+      copied = true;
+    }
+  } catch {
+    copied = false;
+  }
+  if (!copied) {
+    input.focus();
+    input.select();
+    input.scrollLeft = 0;
+    try {
+      copied = document.execCommand("copy");
+    } catch {
+      copied = false;
+    }
+  }
+  gcStatus(copied ? "Permalink copied \u2014 opening it selects this record." : "The browser blocked the copy; the permalink above is selected, copy it from there.");
+}
+
+function gcExportBatch() {
+  const rows = state.consumer.rows;
+  if (!rows.length) {
+    gcStatus("The register has not loaded yet; nothing to export.");
+    return;
+  }
+  try {
+    const payload = {
+      format: "omega.georgia.consumer.batch/1",
+      exported_at: new Date().toISOString(),
+      report_date: state.consumer.date ?? null,
+      batch: state.consumer.batch,
+      source_ceiling: null,
+      no_ceiling: true,
+      county_total: state.consumer.countyTotal,
+      loaded: rows.length,
+      source: new URL("/api/georgia-consumer?batch=1", window.location.origin).toString(),
+      live_sources: state.consumer.live ?? null,
+      population: state.consumer.population ?? null,
+      note: "Source-bounded public record ledger. Live source checks cover the official Attorney General releases page and the GDA recalls page. The reference snapshot is not a complete business register and does not allege a violation by an unnamed business.",
+      records: rows,
+    };
+    const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `integrity-desk-georgia-consumer-batch-${state.consumer.batch}.json`;
+    anchor.rel = "noopener";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    gcStatus(`Exported batch ${state.consumer.batch} \u2014 ${rows.length} records.`);
+  } catch (error) {
+    gcStatus(`Batch export failed: ${error.message}.`);
+  }
+}
+
+function gcExportDossier() {
+  const id = state.consumer.selected;
+  const payload = id ? state.consumer.cache.get(id) : null;
+  if (!payload) {
+    gcStatus("The dossier is still assembling; try again once it has rendered.");
+    return;
+  }
+  try {
+    const file = JSON.parse(JSON.stringify(payload));
+    file.export = {
+      format: "omega.georgia.consumer.export/1",
+      exported_at: new Date().toISOString(),
+      permalink: gcPermalink(id),
+      source: new URL(`/api/georgia-consumer?id=${encodeURIComponent(id)}`, window.location.origin).toString(),
+      separation: {
+        live: "Official Georgia Attorney General and Georgia Department of Agriculture pages fetched on this request; CISA KEV gate measured this tick.",
+        reference: "Public-record reference snapshot dated December 16, 2026. Not a complete business register.",
+        absences: "Explicit missing-data list. An absence is not a finding that no violation occurred.",
+      },
+    };
+    const blob = new Blob([`${JSON.stringify(file, null, 2)}\n`], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `integrity-desk-${id}-georgia-consumer-${payload.record.lane.toLowerCase()}.json`;
+    anchor.rel = "noopener";
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    gcStatus(`Exported ${id} \u2014 live checks, reference snapshot and absences stay separate in the file.`);
+  } catch (error) {
+    gcStatus(`Export failed: ${error.message}.`);
+  }
+}
+
+function gcSchedule(delay = GC_AUTOLOAD_MS) {
+  clearTimeout(state.consumer.timer);
+  state.consumer.timer = null;
+  if (!state.consumer.started || state.consumer.paused || !gcViewVisible()) return;
+  state.consumer.timer = setTimeout(async () => {
+    state.consumer.timer = null;
+    if (!gcViewVisible() || state.consumer.paused) return;
+    if (state.consumer.loading) {
+      gcSchedule(450);
+      return;
+    }
+    await gcLoadBatch(state.consumer.batch + 1);
+    gcSchedule();
+  }, delay);
+}
+
+function gcStart() {
+  if (state.consumer.started) {
+    gcSchedule();
+    return;
+  }
+  state.consumer.started = true;
+  const pending = gcFromLocation();
+  const batch = pending ? Math.ceil(pending / GC_BATCH) : Math.max(1, state.consumer.batch);
+  if (!state.consumer.rows.length) {
+    gcLoadBatch(batch).then(() => {
+      if (state.consumer.selected) gcLoadDossier(state.consumer.selected);
+    });
+  } else if (state.consumer.selected) {
+    gcLoadDossier(state.consumer.selected);
+  }
+  gcSchedule();
+}
+
+function gcStop() {
+  clearTimeout(state.consumer.timer);
+  state.consumer.timer = null;
+}
+
+function gcTogglePause() {
+  state.consumer.paused = !state.consumer.paused;
+  const button = $("gc-pause");
+  if (button) {
+    button.textContent = state.consumer.paused ? "Resume stream" : "Pause stream";
+    button.setAttribute("aria-pressed", String(state.consumer.paused));
+  }
+  if (state.consumer.paused) {
+    gcStop();
+    gcStatus("Stream paused. The register and the open dossier stay put until you resume.");
+  } else {
+    gcStatus("Stream resumed; the next batch appends into its lane without moving the page.");
+    gcSchedule();
+  }
+  gcRenderMetrics();
+}
+
+document.addEventListener("click", (event) => {
+  const laneTab = event.target.closest("[data-gc-lane]");
+  if (laneTab && laneTab.closest("#gc-lanes")) {
+    gcSelectLane(laneTab.dataset.gcLane);
+    return;
+  }
+  const row = event.target.closest("[data-gc-row]");
+  if (row) {
+    gcSelect(row.dataset.gcRow);
+    return;
+  }
+  const jump = event.target.closest("[data-gc-jump]");
+  if (jump) {
+    const section = document.getElementById(jump.dataset.gcJump);
+    if (section) section.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (event.target.closest("#gc-top")) {
+    $("view-consumer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  if (event.target.closest("#gc-copy")) {
+    gcCopyPermalink();
+    return;
+  }
+  if (event.target.closest("#gc-export")) {
+    gcExportDossier();
+    return;
+  }
+  if (event.target.closest("#gc-batch-export")) {
+    gcExportBatch();
+    return;
+  }
+  if (event.target.closest("#gc-pause")) {
+    gcTogglePause();
+    return;
+  }
+  const viewButton = event.target.closest("[data-view]");
+  if (viewButton) {
+    if (viewButton.dataset.view === "consumer") gcStart();
+    else gcStop();
+  }
+});
+
+$("gc-search")?.addEventListener("input", (event) => {
+  state.consumer.query = event.target.value;
+  gcRenderLanes();
+  gcRenderMetrics();
+});
+
+$("gc-permalink")?.addEventListener("focus", (event) => {
+  event.target.select();
+  event.target.scrollLeft = 0;
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (gcViewVisible()) gcSchedule();
+  else gcStop();
+});
+
+const pendingGc = gcFromLocation();
+if (pendingGc) {
+  if (window.location.hash !== "#consumer") {
+    if (typeof switchView === "function") switchView("consumer");
+    else window.location.hash = "consumer";
+  }
+  state.consumer.selected = `GC-${gcPad(pendingGc, 4)}`;
+  const share = $("gc-share");
+  const input = $("gc-permalink");
+  if (share) share.hidden = false;
+  if (input) input.value = gcPermalink(state.consumer.selected);
+}
+
+if (window.location.hash === "#consumer") {
+  if (typeof switchView === "function") switchView("consumer");
+  gcStart();
+} else if (pendingGc) {
+  gcStart();
+}
