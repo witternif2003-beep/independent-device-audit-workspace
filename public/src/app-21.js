@@ -17,8 +17,8 @@ const GC_LANE_META = {
   },
   UNDETECTED: {
     label: "UNDETECTED",
-    title: "UNDETECTED — NO RECALL OR NO SOURCE NAMED",
-    note: "Documented failure to report or respond, or an outbreak without a recall. No automatic penalty.",
+    title: "UNDETECTED — UNREPORTED AUTHORITY MATTERS + NO RECALL / NO SOURCE",
+    note: "Official AG Consumer Protection Division releases missing from the prior snapshot, plus failures to report and outbreaks without a recall. Applied to all 159 counties and all active state entities as an exposure watch. No automatic penalty.",
     empty: "This lane starts after the first 159 county records have loaded. Continue the stream; the lane will fill without a ceiling.",
   },
   ABSENCE: {
@@ -50,6 +50,8 @@ state.consumer = state.consumer ?? {
   penalties: null,
   absenceRows: null,
   jurisdiction: null,
+  unreported: null,
+  entityUniverse: null,
 };
 if (!state.consumer.cache) state.consumer.cache = new Map();
 
@@ -95,7 +97,7 @@ function gcViewVisible() {
 }
 
 function gcRowHay(row) {
-  return `${row.anomaly_id} ${row.county} ${row.seat} ${row.entity_label} ${row.place} ${row.lane} ${row.category} ${row.term} ${row.source} ${row.statute} ${row.status} ${row.scope} ${row.date}`.toLowerCase();
+  return `${row.anomaly_id} ${row.county} ${row.seat} ${row.entity_label} ${row.place} ${row.lane} ${row.category} ${row.term} ${row.source} ${row.statute} ${row.status} ${row.scope} ${row.date} ${row.unreported ? "unreported authority" : ""} ${row.authority_release ?? ""}`.toLowerCase();
 }
 
 function gcFilter(rows) {
@@ -109,13 +111,15 @@ function gcFilter(rows) {
 
 function gcRowHtml(row) {
   const selected = state.consumer.selected === row.anomaly_id;
-  const badge = row.live_match
-    ? `<span class="badge is-clear">LIVE FEED MATCH</span>`
-    : row.lane === "DETECTED"
-      ? `<span class="badge is-open">LOGGED REFERENCE</span>`
-      : row.lane === "UNDETECTED"
-        ? `<span class="badge is-open">NO RECALL / SOURCE</span>`
-        : `<span class="badge is-overdue">ABSENCE</span>`;
+  const badge = row.unreported
+    ? `<span class="badge is-open">UNREPORTED — AG SOURCE</span>`
+    : row.live_match
+      ? `<span class="badge is-clear">LIVE FEED MATCH</span>`
+      : row.lane === "DETECTED"
+        ? `<span class="badge is-open">LOGGED REFERENCE</span>`
+        : row.lane === "UNDETECTED"
+          ? `<span class="badge is-open">NO RECALL / SOURCE</span>`
+          : `<span class="badge is-overdue">ABSENCE</span>`;
   return `<button class="gf-index-row gc-row gc-row-${esc(row.lane)}${selected ? " is-selected" : ""}" type="button" data-gc-row="${esc(row.anomaly_id)}" aria-pressed="${selected}">
     <span class="gir-id">${esc(row.anomaly_id)}</span>
     <span class="gir-county"><span class="gf-sector gf-sector-consumer">CP</span> ${esc(row.county)} Co. &middot; ${esc(row.scope)}</span>
@@ -211,7 +215,7 @@ function gcRenderMetrics() {
   const counties = new Set(rows.map((row) => row.county)).size;
   gcText(
     "gc-coverage",
-    `${counties} of ${state.consumer.countyTotal} counties loaded \u00b7 detected ${counts.DETECTED} \u00b7 undetected ${counts.UNDETECTED} \u00b7 absences ${counts.ABSENCE} \u00b7 3 separate glass lanes \u00b7 no ceiling`,
+    `${counties} of ${state.consumer.countyTotal} counties loaded \u00b7 detected ${counts.DETECTED} \u00b7 undetected ${counts.UNDETECTED} \u00b7 absences ${counts.ABSENCE} \u00b7 ${state.consumer.unreported?.length ?? 0} unreported authority matters applied to all 159 counties and all active state entities \u00b7 3 separate glass lanes \u00b7 no ceiling`,
   );
 }
 
@@ -223,7 +227,7 @@ function gcRenderLaneChrome() {
   }
   const note = {
     DETECTED: "DETECTED: a named business or event appears in a public enforcement, recall or warning record. A recall is not automatically an FBPA violation. A county exposure watch record does not claim the business is in that county unless the scope says LOCAL.",
-    UNDETECTED: "UNDETECTED: a documented failure to report or respond, or an outbreak that ended or continued without a recall because no source was named. These records are not findings of a violation against an unnamed business.",
+    UNDETECTED: "UNDETECTED: official AG Consumer Protection Division releases missing from the prior snapshot, plus documented failures to report or respond and outbreaks without a recall. Unreported authority matters are applied to all 159 counties and all 1,490,658 active state entities as an exposure watch. These records are not findings of a violation against an unnamed business.",
     ABSENCE: "ABSENCES: no public dataset exists for this county and question. An absence is not proof that no violation occurred. It marks a limit of the public record.",
   };
   gcText("gc-glass-note", note[state.consumer.lane]);
@@ -330,6 +334,31 @@ function gcRenderPenalties() {
 const GC_ENFORCEMENT_NOTE_FALLBACK =
   "The Attorney General's Consumer Protection Division enforces the Fair Business Practices Act and related statutes. A recall is a product-safety action. A consumer-protection violation is a legal finding. Public records rarely link the two, and no automatic penalty follows a recall.";
 
+function gcRenderUnreported() {
+  const target = $("gc-unreported");
+  if (!target) return;
+  const rows = state.consumer.unreported;
+  if (!rows) return;
+  const universe = state.consumer.entityUniverse;
+  const liveCount = rows.filter((row) => row.live_confirmed).length;
+  gcText("gc-unreported-period", `${liveCount}/${rows.length} LIVE CONFIRMED`);
+  target.innerHTML = `<div class="gc-unrep-summary">
+    <article><span class="mono-label">UNREPORTED AUTHORITY MATTERS</span><strong>${rows.length}</strong><p>Official AG CPD releases that were not in the prior 64-item detected snapshot.</p><em class="badge is-open">SOURCE AUTHORITY</em></article>
+    <article><span class="mono-label">COUNTIES APPLIED</span><strong>${universe?.counties ?? 159} / 159</strong><p>Every Georgia county gets the same exposure watch. No county-specific violation count is published.</p><em class="badge is-open">EXPOSURE WATCH</em></article>
+    <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${Number(universe?.active_entities ?? 1490658).toLocaleString("en-US")}</strong><p>All active Georgia state entities as of ${esc(universe?.as_of ?? "December 9, 2026")}, including ${Number(universe?.llcs ?? 1157808).toLocaleString("en-US")} LLCs. This is not a count of violations.</p><em class="badge is-overdue">LIMIT</em></article>
+  </div>
+  <div class="gc-unrep-grid">${rows.map((row) => `<article class="gc-unrep-card ${row.live_confirmed ? "is-live" : "is-reference"}">
+    <header><span class="gc-unrep-ref">${esc(row.ref)}</span><span class="badge ${row.live_confirmed ? "is-clear" : "is-open"}">${row.live_confirmed ? "LIVE — AG FEED CONFIRMED" : "REFERENCE — FEED WINDOW UNREACHABLE"}</span><span class="gc-unrep-date">${esc(row.date)}</span></header>
+    <b>${esc(row.source_title)}</b>
+    <p><b>TYPE:</b> ${esc(row.type)}</p>
+    <p><b>ISSUE:</b> ${esc(row.issue)}</p>
+    <div class="gc-unrep-meta"><span><b>COUNTIES:</b> 159 / 159</span><span><b>STATE ENTITIES:</b> ${Number(universe?.active_entities ?? 1490658).toLocaleString("en-US")}</span><span><b>PENALTY / TERM:</b> ${esc(row.money)}</span></div>
+    <p class="gc-unrep-absence"><b>ABSENCE:</b> ${esc(row.absence)}</p>
+    <a href="${esc(row.url)}" target="_blank" rel="noopener">Open official AG release \u2197</a>
+  </article>`).join("")}</div>
+  <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(universe?.limit ?? "Applied as an exposure watch. No county allocation, county violation count or entity-level count is published.")}</p>`;
+}
+
 async function gcLoadBatch(batchIndex) {
   if (state.consumer.loading) return;
   const index = Math.max(1, Math.floor(Number(batchIndex ?? state.consumer.batch + 1) || 1));
@@ -357,6 +386,7 @@ async function gcLoadBatch(batchIndex) {
   const firstLoad = !state.consumer.rows.length;
   const hadLive = Boolean(state.consumer.live);
   const hadPopulation = Boolean(state.consumer.population);
+  const hadUnreported = Boolean(state.consumer.unreported);
   state.consumer.rows = [...state.consumer.rows, ...added];
   state.consumer.batch = Math.max(state.consumer.batch, index);
   state.consumer.countyTotal = payload.county_total ?? state.consumer.countyTotal;
@@ -367,6 +397,8 @@ async function gcLoadBatch(batchIndex) {
   state.consumer.penalties = payload.penalties ?? state.consumer.penalties;
   state.consumer.statutes = payload.statutes ?? state.consumer.statutes;
   state.consumer.jurisdiction = payload.jurisdiction ?? state.consumer.jurisdiction;
+  state.consumer.unreported = payload.unreported_authority ?? state.consumer.unreported;
+  state.consumer.entityUniverse = payload.entity_universe ?? state.consumer.entityUniverse;
   state.consumer.absenceRows = state.consumer.absenceRows ?? payload.absences ?? null;
   if (state.consumer.absenceRows === null && payload.absences) state.consumer.absenceRows = payload.absences;
   const pageY = window.scrollY;
@@ -389,6 +421,7 @@ async function gcLoadBatch(batchIndex) {
     gcRenderStatutes();
     gcRenderPenalties();
   }
+  if (!hadUnreported) gcRenderUnreported();
   if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
   if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
 }
@@ -431,7 +464,7 @@ function gcRenderDossier(reveal = false) {
   if (!target) return;
   const id = state.consumer.selected;
   if (!id) {
-    target.innerHTML = `<div class="chain-empty" id="gc-dossier-empty">Select any record in the register to open its full dossier. Every dossier belongs to one Georgia county and one lane, is dated today, and carries the live authority check, the public-record brief, bold metric rows with values and absences, the full statutory ledger, the penalty matrix and the exact limits of the record.</div>`;
+    target.innerHTML = `<div class="chain-empty" id="gc-dossier-empty">Select any record in the register to open its full dossier. Every dossier belongs to one Georgia county and one lane, is dated today, and carries the live authority check, the public-record brief, bold metric rows with values and absences, the full statutory ledger, the penalty matrix, the exact limits of the record and section 8: the unreported authority addendum applied to all 159 counties and all active state entities.</div>`;
     gcText("gc-period", "NO RECORD SELECTED");
     return;
   }
@@ -521,7 +554,9 @@ function gcExportBatch() {
       source: new URL("/api/georgia-consumer?batch=1", window.location.origin).toString(),
       live_sources: state.consumer.live ?? null,
       population: state.consumer.population ?? null,
-      note: "Source-bounded public record ledger. Live source checks cover the official Attorney General releases page and the GDA recalls page. The reference snapshot is not a complete business register and does not allege a violation by an unnamed business.",
+      unreported_authority: state.consumer.unreported ?? null,
+      entity_universe: state.consumer.entityUniverse ?? null,
+      note: "Source-bounded public record ledger. Live source checks cover the official Attorney General releases page and the GDA recalls page. Unreported authority matters are official AG CPD releases missing from the prior snapshot, applied to all 159 counties and all active state entities as an exposure watch. The reference snapshot is not a complete business register and does not allege a violation by an unnamed business.",
       records: rows,
     };
     const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json;charset=utf-8" });
