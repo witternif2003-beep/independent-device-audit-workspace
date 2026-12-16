@@ -1,0 +1,26 @@
+name: Upload readable georgia consumer source
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Assemble readable source
+        run: |
+          cat .gc-upload/part-00.txt .gc-upload/part-01.txt .gc-upload/part-02.txt .gc-upload/part-03.txt > lib/omega/georgia-consumer.mjs
+          echo "755680d6c1ea931d26d9d9644188b3d5e5abd12adb7cef9db70b65dabba58683  lib/omega/georgia-consumer.mjs" | sha256sum -c -
+          node --check lib/omega/georgia-consumer.mjs
+      - name: Commit readable source and remove temporary files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/omega/georgia-consumer.mjs
+          git rm -r .gc-upload .github/workflows/gc-upload-temp.yml
+          git commit -m "Replace minified georgia-consumer.mjs with readable source"
+          git push origin main
