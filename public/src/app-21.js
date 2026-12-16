@@ -53,6 +53,10 @@ state.consumer = state.consumer ?? {
   unreported: null,
   entityUniverse: null,
   contaminants: null,
+  contaminantSelected: null,
+  contaminantSelectedRow: null,
+  contaminantVisible: 25,
+  contaminantBatch: 1,
 };
 if (!state.consumer.cache) state.consumer.cache = new Map();
 
@@ -362,19 +366,31 @@ function gcRenderUnreported() {
   <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(universe?.limit ?? "Applied as an exposure watch. No county allocation, county violation count or entity-level count is published.")}</p>`;
 }
 
+function gcContamAsOf(value) {
+  if (!value) return "PENDING";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const iso = date.toISOString();
+  return `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
+}
+
 function gcContaminantStatus() {
   const data = state.consumer.contaminants;
   if (!data?.counts) return;
-  const time = data.updated_at ? ` \u00b7 ${data.updated_at.slice(11, 19)} UTC` : "";
+  const time = data.updated_at ? ` \u00b7 ${gcContamAsOf(data.updated_at)}` : "";
   gcText("gc-contaminant-period", `${data.counts.detected} DETECTED \u00b7 ${data.counts.undetected} UNDETECTED \u00b7 ${data.counts.detected_live ?? 0} LIVE${time}`);
+  const asOf = $("gc-contam-dossier-asof");
+  if (asOf) asOf.textContent = gcContamAsOf(data.updated_at);
+  const current = $("gc-contam-dossier-current");
+  if (current) current.textContent = data.best_practices?.current_date ?? data.updated_at?.slice(0, 10) ?? "CURRENT";
 }
 
 function gcContaminantSig(data) {
   if (!data) return "";
   return JSON.stringify([
     data.counts,
-    (data.detected ?? []).map((row) => [row.ref, row.class_id, row.entity, row.live]),
-    (data.undetected ?? []).map((row) => [row.ref, row.class_id, row.issue]),
+    (data.detected ?? []).map((row) => [row.ref, row.class_id, row.entity, row.live, (row.matched_hazards ?? []).map((item) => item.id)]),
+    (data.undetected ?? []).map((row) => [row.ref, row.class_id, row.issue, (row.matched_hazards ?? []).map((item) => item.id)]),
   ]);
 }
 
@@ -386,6 +402,86 @@ function gcUnreportedSig(rows) {
 function gcLiveSig(live) {
   if (!live) return "";
   return JSON.stringify([live.checked_at, (live.sources ?? []).map((source) => [source.id, source.ok, source.item_count, source.http_status])]);
+}
+
+function gcContamKey(row) {
+  if (row.url) return `U|${row.url}|${row.class_id}|${String(row.entity ?? row.subject ?? "").slice(0, 80)}`;
+  return `R|${row.ref}|${row.class_id}`;
+}
+
+function gcFindContaminant(data, key) {
+  if (!data || !key) return null;
+  return [...(data.detected ?? []), ...(data.undetected ?? [])].find((row) => gcContamKey(row) === key) ?? null;
+}
+
+function gcPracticeCards(practices) {
+  return `<div class="gc-practice-grid">${(practices ?? []).map((p) => `<article class="gc-practice">
+    <header><span class="gc-practice-id">${esc(p.id)}</span><span class="badge is-open">${esc(p.authority)}</span></header>
+    <b>${esc(p.title)}</b>
+    <p><b>STANDARD:</b> ${esc(p.standard)}</p>
+    <p><b>PRACTICE:</b> ${esc(p.detail)}</p>
+    <p><b>VERIFY:</b> ${esc(p.verification)}</p>
+    <p><b>RECORD:</b> ${esc(p.record)}</p>
+  </article>`).join("")}</div>`;
+}
+
+function gcContaminantDossierHtml(row, data) {
+  const lib = data?.best_practices?.classes?.[row.class_id];
+  if (!lib) return `<div class="chain-empty">The ${esc(row.class_id)} best-practice library is pending for this live batch.</div>`;
+  const matched = (row.matched_hazards ?? []).map((item) => lib.hazards.find((hazard) => hazard.id === item.id) ?? { id: item.id, name: item.name, practices: [] });
+  const matchedIds = new Set(matched.map((item) => item.id));
+  const otherHazards = (lib.hazards ?? []).filter((hazard) => !matchedIds.has(hazard.id));
+  const refs = (lib.references ?? []).map((ref) => `<li><b>${esc(ref.authority)}</b> — <a href="${esc(ref.url)}" target="_blank" rel="noopener">${esc(ref.standard)}</a></li>`).join("");
+  const authorities = (lib.authorities ?? []).map((line) => `<li>${esc(line)}</li>`).join("");
+  const triggers = (lib.recall_triggers ?? []).map((line) => `<li>${esc(line)}</li>`).join("");
+  const steps = (lib.investigative_steps ?? []).map((line) => `<li>${esc(line)}</li>`).join("");
+  const limits = (lib.limits ?? []).map((line) => `<li>${esc(line)}</li>`).join("");
+  const subject = row.entity ?? row.subject ?? row.ref;
+  const status = row.live ? `LIVE ${row.live_source || "SOURCE"}` : String(row.ref ?? "").startsWith("UC-") ? "UNDETECTED SOURCE GAP" : "DETECTED REFERENCE";
+  const matchedChips = matched.length
+    ? matched.map((item) => `<span class="badge is-clear">${esc(item.name)}</span>`).join(" ")
+    : `<span class="badge is-open">NO HAZARD KEYWORD MATCH — APPLY CLASS CONTROLS</span>`;
+  const matchedHtml = matched.length
+    ? matched.map((hazard) => `<h5>HAZARD-SPECIFIC BEST PRACTICES — ${esc(hazard.name)}</h5>${gcPracticeCards(hazard.practices)}`).join("")
+    : `<p class="dossier-p">No hazard-specific keyword matched this live title. Apply the class-wide controls below and verify the hazard with a qualified safety authority before release.</p>`;
+  const otherHtml = otherHazards.length
+    ? `<details class="gc-contam-all-hazards"><summary>OTHER ${esc(lib.label)} HAZARD FAMILIES — ${otherHazards.length} FAMILIES, ${otherHazards.reduce((n, h) => n + (h.practices?.length ?? 0), 0)} MORE SOURCE-AUTHORITY PRACTICES</summary>${otherHazards.map((hazard) => `<h5>${esc(hazard.name)}</h5>${gcPracticeCards(hazard.practices)}`).join("")}</details>`
+    : "";
+  const asOf = gcContamAsOf(data.updated_at ?? data.best_practices?.updated_at);
+  const currentDate = data.best_practices?.current_date ?? data.updated_at?.slice(0, 10) ?? "CURRENT";
+  return `<article class="gc-contam-dossier-body gc-contam-${esc(row.class_id)}">
+    <div class="gc-contam-dossier-head">
+      <div><span class="mono-label">FULL ADDENDUM DOSSIER &middot; BIOLOGICAL &middot; CHEMICAL &middot; NUCLEAR SPECIFIC</span><h4>${esc(lib.title)}</h4>
+      <p class="gc-contam-dossier-asof"><b>DATA AS OF</b> <span id="gc-contam-dossier-asof">${esc(asOf)}</span> &middot; <b>CURRENT DATE</b> <span id="gc-contam-dossier-current">${esc(currentDate)}</span> &middot; LIVE SOURCE AUTHORITY REFRESH</p></div>
+      <button class="text-action" type="button" data-gc-contam-close>Close dossier &times;</button>
+    </div>
+    <div class="gc-contam-dossier-meta">
+      <p><b>REF:</b> ${esc(row.ref)} &middot; <b>CLASS:</b> ${esc(row.class_label)} &middot; <b>STATUS:</b> ${esc(status)}</p>
+      <p><b>SUBJECT / ANOMALY:</b> ${esc(subject)}</p>
+      <p><b>COUNTY / COVERAGE:</b> ${esc(row.county || "All 159 counties")} &middot; <b>SOURCE DATE:</b> ${esc(row.date || "Live window")}</p>
+      <p><b>RECORD TYPE:</b> ${esc(row.type)}</p>
+      <p><b>CONTAMINANT / ISSUE:</b> ${esc(row.issue)}</p>
+      ${row.action ? `<p><b>ACTION / OUTCOME:</b> ${esc(row.action)}</p>` : ""}
+      ${row.absence ? `<p><b>ABSENCE:</b> ${esc(row.absence)}</p>` : ""}
+      <p><b>SOURCE:</b> ${esc(row.source)}${row.url ? ` &middot; <a href="${esc(row.url)}" target="_blank" rel="noopener">Open official source \u2197</a>` : ""}</p>
+    </div>
+    <div class="gc-contam-dossier-matches"><b>MATCHED HAZARD / CONTAMINANT:</b> ${matchedChips}</div>
+    <h5>SOURCE AUTHORITY &amp; OFFICIAL STANDARDS</h5>
+    <ul class="dossier-list">${authorities}</ul>
+    <ul class="dossier-list gc-contam-refs">${refs}</ul>
+    <p class="dossier-p"><b>SCOPE:</b> ${esc(lib.scope)}</p>
+    <p class="dossier-p">${esc(data.best_practices?.source_note ?? "")}</p>
+    <h5>ALL INDUSTRY STANDARD BEST PRACTICES FROM SOURCE AUTHORITY &mdash; CLASS-WIDE PREVENTIVE CONTROLS</h5>
+    ${gcPracticeCards(lib.common)}
+    ${matchedHtml}
+    ${otherHtml}
+    <h5>RECALL / ESCALATION TRIGGERS</h5>
+    <ul class="dossier-list">${triggers}</ul>
+    <h5>INVESTIGATION / VERIFICATION STEPS</h5>
+    <ol class="dossier-list dossier-ordered">${steps}</ol>
+    <h5>LIMITS</h5>
+    <ul class="dossier-list">${limits}</ul>
+  </article>`;
 }
 
 function gcRenderContaminants() {
@@ -403,7 +499,27 @@ function gcRenderContaminants() {
     <p><b>DETECTED RULE:</b> ${esc(item.detected_rule)}</p>
     <p><b>UNDETECTED RULE:</b> ${esc(item.undetected_rule)}</p>
   </article>`).join("");
-  const detectedCards = data.detected.map((row) => `<article class="gc-contam-record gc-contam-${esc(row.class_id)}">
+  const selectedKey = state.consumer.contaminantSelected;
+  if (selectedKey) {
+    const selectedRow = gcFindContaminant(data, selectedKey);
+    if (selectedRow) state.consumer.contaminantSelectedRow = selectedRow;
+  }
+  const allStreamRows = [
+    ...data.undetected.map((row) => ({ row, kind: "undetected" })),
+    ...data.detected.map((row) => ({ row, kind: "detected" })),
+  ];
+  const streamTotal = allStreamRows.length;
+  const batchSize = Math.max(1, Number(data.batch_size) || 25);
+  const visibleCount = Math.min(streamTotal, Math.max(batchSize, Number(state.consumer.contaminantVisible) || batchSize));
+  state.consumer.contaminantVisible = visibleCount;
+  state.consumer.contaminantBatch = Math.max(1, Math.ceil(visibleCount / batchSize));
+  const visibleRows = allStreamRows.slice(0, visibleCount);
+  const visibleDetected = visibleRows.filter((entry) => entry.kind === "detected").map((entry) => entry.row);
+  const visibleUndetected = visibleRows.filter((entry) => entry.kind === "undetected").map((entry) => entry.row);
+  const detectedCards = visibleDetected.map((row) => {
+    const key = gcContamKey(row);
+    const selected = key === selectedKey;
+    return `<article class="gc-contam-record gc-contam-${esc(row.class_id)} gc-clickable${selected ? " is-selected" : ""}" role="button" tabindex="0" data-gc-contam="${esc(key)}" aria-pressed="${selected}" aria-label="Open full addendum dossier for ${esc(row.entity)}">
     <header><span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span><span class="gc-contam-ref">${esc(row.ref)}</span><span class="badge ${row.live ? "is-clear" : "is-open"}">${row.live ? `LIVE ${esc(row.live_source || "SOURCE")}` : "DETECTED REFERENCE"}</span></header>
     <b>${esc(row.entity)}</b>
     <p><b>COUNTY:</b> ${esc(row.county)} &middot; <b>DATE:</b> ${esc(row.date)}</p>
@@ -411,8 +527,13 @@ function gcRenderContaminants() {
     <p><b>CONTAMINANT / ISSUE:</b> ${esc(row.issue)}</p>
     <p><b>ACTION:</b> ${esc(row.action)}</p>
     <p class="gc-contam-source"><b>SOURCE:</b> ${esc(row.source)}${row.url ? ` &middot; <a href="${esc(row.url)}" target="_blank" rel="noopener">Open source</a>` : ""}</p>
-  </article>`).join("");
-  const undetectedCards = data.undetected.map((row) => `<article class="gc-contam-record gc-contam-${esc(row.class_id)} is-undetected">
+    <span class="gc-contam-open">OPEN FULL ADDENDUM DOSSIER &middot; SOURCE AUTHORITY BEST PRACTICES &rarr;</span>
+  </article>`;
+  }).join("");
+  const undetectedCards = visibleUndetected.map((row) => {
+    const key = gcContamKey(row);
+    const selected = key === selectedKey;
+    return `<article class="gc-contam-record gc-contam-${esc(row.class_id)} is-undetected gc-clickable${selected ? " is-selected" : ""}" role="button" tabindex="0" data-gc-contam="${esc(key)}" aria-pressed="${selected}" aria-label="Open full addendum dossier for ${esc(row.subject ?? row.entity)}">
     <header><span class="gc-contam-chip gc-strobe">${esc(row.class_label)}</span><span class="gc-contam-ref">${esc(row.ref)}</span><span class="badge is-overdue">UNDETECTED / ABSENCE</span></header>
     <b>${esc(row.subject ?? row.entity)}</b>
     <p><b>COUNTY:</b> ${esc(row.county || "All 159 counties")} &middot; <b>DATE:</b> ${esc(row.date)}</p>
@@ -420,7 +541,9 @@ function gcRenderContaminants() {
     <p><b>ISSUE:</b> ${esc(row.issue)}</p>
     <p><b>ABSENCE:</b> ${esc(row.absence)}</p>
     <p class="gc-contam-source"><b>SOURCE:</b> ${esc(row.source)}</p>
-  </article>`).join("");
+    <span class="gc-contam-open">OPEN FULL ADDENDUM DOSSIER &middot; SOURCE AUTHORITY BEST PRACTICES &rarr;</span>
+  </article>`;
+  }).join("");
   const liveBreakdown = `${counts.detected_live_gda ?? 0} GDA \u00b7 ${counts.detected_live_fda ?? 0} FDA \u00b7 ${counts.detected_live_nrc ?? 0} NRC`;
   const updated = data.updated_at ? `Last live refresh ${esc(data.updated_at.slice(11, 19))} UTC from GDA, FDA and NRC source feeds.` : "Live source refresh pending.";
   target.innerHTML = `<div class="gc-contam-summary">
@@ -429,14 +552,65 @@ function gcRenderContaminants() {
     <article><span class="mono-label">COUNTIES APPLIED</span><strong>${esc(data.counties)} / 159</strong><p>Every Georgia county receives the same contaminant exposure watch.</p><em class="badge is-open">EXPOSURE WATCH</em></article>
     <article><span class="mono-label">ACTIVE STATE ENTITIES</span><strong>${esc(Number(data.entity_universe?.active_entities ?? 1490658).toLocaleString("en-US"))}</strong><p>All active Georgia state entities. This is not a count of contaminated entities.</p><em class="badge is-overdue">LIMIT</em></article>
   </div>
+  <div id="gc-contam-dossier" class="gc-contam-dossier" aria-live="polite"></div>
+  <div class="gc-contam-stream">
+    <span><b>NBC ADDENDUM DOSSIER STREAM:</b> BATCH ${esc(state.consumer.contaminantBatch)} &middot; ${esc(batchSize)} PER BATCH &middot; NO CEILING &middot; SHOWING ${esc(visibleCount)} OF ${esc(streamTotal)} ANOMALIES</span>
+    <button class="text-action" type="button" data-gc-contam-next ${visibleCount >= streamTotal ? "disabled" : ""}>${visibleCount >= streamTotal ? "ALL CURRENT ANOMALIES LOADED" : `LOAD NEXT ${esc(batchSize)}`}</button>
+  </div>
   <div class="gc-contam-classes">${classCards}</div>
-  <h5 class="gc-contam-heading">DETECTED CONTAMINANTS &mdash; ${esc(data.detected.length)} PUBLIC RECORDS</h5>
+  <h5 class="gc-contam-heading">DETECTED CONTAMINANTS &mdash; ${esc(visibleDetected.length)} OF ${esc(data.detected.length)} PUBLIC RECORDS</h5>
   <div class="gc-contam-grid">${detectedCards}</div>
-  <h5 class="gc-contam-heading">UNDETECTED CONTAMINANTS &mdash; ${esc(data.undetected.length)} SOURCE GAPS</h5>
+  <h5 class="gc-contam-heading">UNDETECTED CONTAMINANTS &mdash; ${esc(visibleUndetected.length)} OF ${esc(data.undetected.length)} SOURCE GAPS</h5>
   <div class="gc-contam-grid">${undetectedCards}</div>
   <p class="dossier-foot"><b>LIVE REFRESH:</b> ${updated}</p>
   <p class="dossier-foot"><b>APPLICATION RULE:</b> ${esc(data.application_rule)}</p>
   <ul class="dossier-list">${data.limits.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
+  gcFillContaminantDossier(data);
+}
+
+function gcFillContaminantDossier(data) {
+  const slot = $("gc-contam-dossier");
+  if (!slot) return;
+  const key = state.consumer.contaminantSelected;
+  const row = key ? (gcFindContaminant(data, key) ?? state.consumer.contaminantSelectedRow) : null;
+  if (!row) {
+    slot.innerHTML = `<div class="gc-contam-dossier-empty"><span class="mono-label">FULL ADDENDUM DOSSIER &middot; BIOLOGICAL &middot; CHEMICAL &middot; NUCLEAR SPECIFIC</span><b>Click any contaminant anomaly below to open its full addendum dossier</b><p>Each detected or undetected biological, chemical or nuclear anomaly opens its own source-authority dossier with all industry standard best practices, matched hazard controls, verification steps, recordkeeping duties, recall triggers and official standards. Data refreshes from live GDA, FDA and NRC feeds on every batch as of the current date.</p></div>`;
+    return;
+  }
+  slot.innerHTML = gcContaminantDossierHtml(row, data);
+}
+
+function gcSelectContaminant(key) {
+  state.consumer.contaminantSelected = key;
+  const data = state.consumer.contaminants;
+  const row = data ? gcFindContaminant(data, key) : null;
+  state.consumer.contaminantSelectedRow = row;
+  for (const card of document.querySelectorAll("#gc-contaminants [data-gc-contam]")) {
+    const on = card.dataset.gcContam === key;
+    card.classList.toggle("is-selected", on);
+    card.setAttribute("aria-pressed", String(on));
+  }
+  gcFillContaminantDossier(data);
+  $("gc-contam-dossier")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function gcClearContaminant() {
+  state.consumer.contaminantSelected = null;
+  state.consumer.contaminantSelectedRow = null;
+  for (const card of document.querySelectorAll("#gc-contaminants [data-gc-contam]")) {
+    card.classList.remove("is-selected");
+    card.setAttribute("aria-pressed", "false");
+  }
+  gcFillContaminantDossier(state.consumer.contaminants);
+}
+
+function gcLoadNextContaminants() {
+  const data = state.consumer.contaminants;
+  if (!data) return;
+  const total = (data.detected?.length ?? 0) + (data.undetected?.length ?? 0);
+  const batchSize = Math.max(1, Number(data.batch_size) || 25);
+  state.consumer.contaminantVisible = Math.min(total, Math.max(batchSize, Number(state.consumer.contaminantVisible) || batchSize) + batchSize);
+  gcRenderContaminants();
 }
 
 async function gcLoadBatch(batchIndex) {
@@ -471,6 +645,7 @@ async function gcLoadBatch(batchIndex) {
   const oldLiveSig = gcLiveSig(state.consumer.live);
   const oldUnreportedSig = gcUnreportedSig(state.consumer.unreported);
   const oldContaminantSig = gcContaminantSig(state.consumer.contaminants);
+  const oldContamVisible = state.consumer.contaminantVisible;
   state.consumer.rows = [...state.consumer.rows, ...added];
   state.consumer.batch = Math.max(state.consumer.batch, index);
   state.consumer.countyTotal = payload.county_total ?? state.consumer.countyTotal;
@@ -484,6 +659,13 @@ async function gcLoadBatch(batchIndex) {
   state.consumer.unreported = payload.unreported_authority ?? state.consumer.unreported;
   state.consumer.entityUniverse = payload.entity_universe ?? state.consumer.entityUniverse;
   state.consumer.contaminants = payload.contaminants ?? state.consumer.contaminants;
+  const contamTotal = (state.consumer.contaminants?.detected?.length ?? 0) + (state.consumer.contaminants?.undetected?.length ?? 0);
+  if (contamTotal) {
+    const contamBatchSize = Math.max(1, Number(state.consumer.contaminants?.batch_size) || 25);
+    if (!hadContaminants) state.consumer.contaminantVisible = Math.min(contamBatchSize, contamTotal);
+    else state.consumer.contaminantVisible = Math.min(contamTotal, Math.max(contamBatchSize, Number(state.consumer.contaminantVisible) || contamBatchSize) + contamBatchSize);
+    state.consumer.contaminantBatch = Math.max(1, Math.ceil(state.consumer.contaminantVisible / contamBatchSize));
+  }
   state.consumer.absenceRows = state.consumer.absenceRows ?? payload.absences ?? null;
   if (state.consumer.absenceRows === null && payload.absences) state.consumer.absenceRows = payload.absences;
   const pageY = window.scrollY;
@@ -506,7 +688,7 @@ async function gcLoadBatch(batchIndex) {
     gcRenderPenalties();
   }
   if (!hadUnreported || oldUnreportedSig !== gcUnreportedSig(state.consumer.unreported)) gcRenderUnreported();
-  if (!hadContaminants || oldContaminantSig !== gcContaminantSig(state.consumer.contaminants)) gcRenderContaminants();
+  if (!hadContaminants || oldContaminantSig !== gcContaminantSig(state.consumer.contaminants) || oldContamVisible !== state.consumer.contaminantVisible) gcRenderContaminants();
   else gcContaminantStatus();
   if (indexNode && indexNode.scrollTop !== listTop) indexNode.scrollTop = listTop;
   if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(0, pageY);
@@ -755,6 +937,20 @@ function gcTogglePause() {
 }
 
 document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-gc-contam-close]")) {
+    gcClearContaminant();
+    return;
+  }
+  if (event.target.closest("[data-gc-contam-next]")) {
+    gcLoadNextContaminants();
+    return;
+  }
+  const contamCard = event.target.closest("[data-gc-contam]");
+  if (contamCard) {
+    if (event.target.closest("a")) return;
+    gcSelectContaminant(contamCard.dataset.gcContam);
+    return;
+  }
   const laneTab = event.target.closest("[data-gc-lane]");
   if (laneTab && laneTab.closest("#gc-lanes")) {
     gcSelectLane(laneTab.dataset.gcLane);
@@ -796,6 +992,14 @@ document.addEventListener("click", (event) => {
     if (viewButton.dataset.view === "consumer") gcStart();
     else gcStop();
   }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  const card = event.target?.closest?.("[data-gc-contam]");
+  if (!card || event.target.closest("a")) return;
+  event.preventDefault();
+  gcSelectContaminant(card.dataset.gcContam);
 });
 
 $("gc-search")?.addEventListener("input", (event) => {
