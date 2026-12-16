@@ -425,7 +425,7 @@
 #view-consumer .dossier-table tbody tr:hover { background: #fdf5f4; }
 #view-consumer .dossier-table-wrap { scrollbar-gutter: stable; }
 
-/* Unreported authority matters — panel and dossier addendum */
+/* Source-reported authority releases omitted from prior snapshot — panel and dossier addendum */
 #view-consumer .gc-unreported { display: grid; gap: 12px; margin-top: 12px; }
 #view-consumer .gc-unrep-summary,
 #view-consumer .gc-addendum-stats {
@@ -495,6 +495,92 @@
 #view-consumer .gc-county-cell.is-focus { border-color: var(--gf-red); background: #fdf2f3; box-shadow: inset 0 0 0 1px rgba(178, 34, 52, .22); }
 #view-consumer .gc-county-cell.is-focus b { color: #7d1820; }
 
+/* Contaminant watch — biological, chemical and nuclear strobe classes */
+#view-consumer .gc-contaminants { display: grid; gap: 12px; margin-top: 12px; }
+#view-consumer .gc-contam-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+#view-consumer .gc-contam-summary article {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid var(--gf-line);
+  border-top: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-consumer .gc-contam-summary strong { color: var(--gf-navy); font: 23px/1.05 var(--serif); }
+#view-consumer .gc-contam-summary p { margin: 0; color: #3d4562; font-size: 10.5px; line-height: 1.55; }
+#view-consumer .gc-contam-summary em { justify-self: start; font-style: normal; }
+#view-consumer .gc-contam-classes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 10px 0;
+}
+#view-consumer .gc-contam-class {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid #d8d3c4;
+  border-left: 4px solid #6b7092;
+  background: #fffdf8;
+}
+#view-consumer .gc-contam-class header,
+#view-consumer .gc-contam-record header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+#view-consumer .gc-contam-class > b { color: var(--gf-navy); font: 11px var(--mono); letter-spacing: .04em; }
+#view-consumer .gc-contam-class p,
+#view-consumer .gc-contam-record p { margin: 0; color: #3d4562; font-size: 10.5px; line-height: 1.65; }
+#view-consumer .gc-contam-chip {
+  display: inline-block;
+  padding: 3px 7px;
+  border: 1px solid currentColor;
+  font: 9.5px var(--mono);
+  letter-spacing: .08em;
+  line-height: 1.2;
+}
+#view-consumer .gc-contam-BIO .gc-contam-chip { color: #1f5c3a; background: #eaf6ee; }
+#view-consumer .gc-contam-CHEM .gc-contam-chip { color: #7a5a12; background: #fff4d6; }
+#view-consumer .gc-contam-NUC .gc-contam-chip { color: #7d1820; background: #fde8ea; }
+#view-consumer .gc-contam-BIO { border-left-color: #2f7d4f; }
+#view-consumer .gc-contam-CHEM { border-left-color: #b0892e; }
+#view-consumer .gc-contam-NUC { border-left-color: var(--gf-red); }
+#view-consumer .gc-strobe { animation: gc-contam-strobe 1.15s steps(2, end) infinite; }
+@keyframes gc-contam-strobe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(38, 48, 79, 0); filter: brightness(1); }
+  50% { box-shadow: 0 0 0 3px rgba(178, 34, 52, .28), 0 0 12px rgba(176, 137, 46, .35); filter: brightness(1.18); }
+}
+#view-consumer .gc-contam-heading {
+  margin: 14px 0 2px;
+  color: var(--gf-navy);
+  font: 10.5px var(--mono);
+  letter-spacing: .05em;
+}
+#view-consumer .gc-contam-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+  gap: 9px;
+}
+#view-consumer .gc-contam-record {
+  display: grid;
+  gap: 5px;
+  padding: 11px 12px;
+  border: 1px solid #e5dccb;
+  border-left: 4px solid #6b7092;
+  background: #fffdf8;
+}
+#view-consumer .gc-contam-record.is-undetected { border-color: #efd3cc; background: #fffaf8; }
+#view-consumer .gc-contam-record > b { color: var(--gf-navy); font-size: 12px; line-height: 1.5; }
+#view-consumer .gc-contam-ref { color: #5c6079; font: 9px var(--mono); letter-spacing: .04em; }
+#view-consumer .gc-contam-source { padding-top: 5px; border-top: 1px dashed #e5dccb; color: #5c6a72 !important; font-size: 10px !important; }
+#view-consumer .gc-contam-source a { color: var(--gf-red); text-decoration: underline; }
+
 /* Nav state for this tab only */
 [data-view="consumer"].is-active {
   border-color: #2f3a5c;
@@ -509,19 +595,23 @@
   #view-consumer .gc-lane-rows { grid-template-columns: minmax(0, 1fr); max-height: 520px; }
   #view-consumer .gc-pop-grid { grid-template-columns: minmax(0, 1fr); }
   #view-consumer .gc-unrep-summary,
-  #view-consumer .gc-addendum-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-consumer .gc-addendum-stats,
+  #view-consumer .gc-contam-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-consumer .gc-contam-classes { grid-template-columns: minmax(0, 1fr); }
   #view-consumer .uc-jump { position: static; }
 }
 @media (max-width: 680px) {
   #view-consumer .gf-controls { position: static; }
   #view-consumer .gc-glass-wrap { padding: 10px; }
   #view-consumer .gc-unrep-summary,
-  #view-consumer .gc-addendum-stats { grid-template-columns: minmax(0, 1fr); }
+  #view-consumer .gc-addendum-stats,
+  #view-consumer .gc-contam-summary { grid-template-columns: minmax(0, 1fr); }
   #view-consumer .gc-county-matrix { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   #view-consumer .uc-top { right: 14px; bottom: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #view-consumer .gc-new,
+  #view-consumer .gc-strobe,
   #view-consumer #gc-stream::before { animation: none; }
   #view-consumer .gc-lanes button,
   #view-consumer .gf-index-row { transition: none; }
