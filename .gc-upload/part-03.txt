@@ -1,0 +1,175 @@
+    application_rule: "Each source-reported authority release omitted from the prior snapshot is applied to all 159 counties and all 1,490,658 active state entities as an exposure watch. No county allocation, county violation count or entity-level count is published. The application is not a finding that any county, entity or person violated the law.",
+  };
+  const legal = {
+    primary: subject.statute,
+    authority: "Georgia Attorney General — Consumer Protection Division, Department of Law",
+    enforcement_note: GC_ENFORCEMENT_NOTE,
+    penalty_matrix: GC_PENALTIES,
+    statutes: GC_STATUTES,
+  };
+  const record = {
+    serial: number, id, batch: batch.index, round,
+    lane, lane_label: LANE_LABEL[lane],
+    county: countyName, seat, coordinates: [lat, lon], date: today,
+    sector: { key: "CONSUMER", short: "CP", label: "Consumer protection" },
+    subject,
+    term: lane === "DETECTED" ? `DETECTED — ${subject.name} — ${subject.type}` : lane === "UNDETECTED" ? `UNDETECTED — ${subject.name} — ${subject.type}` : `ABSENCE — ${subject.name}`,
+    status: lane === "DETECTED" ? "LOGGED PUBLIC RECORD" : lane === "UNDETECTED" ? "UNDETECTED — NO RECALL / NO SOURCE NAMED" : "ABSENCE — NOT A FINDING",
+    category: subject.type,
+    brief,
+    definition: `A ${LANE_LABEL[lane]} record for ${countyName} County (${seat}), Georgia, dated ${today}. It separates live authority checks from a public-record reference snapshot and states every missing fact in the absences block.`,
+    metrics,
+    population: {
+      county: { name: countyName, seat, establishments: population },
+      state: GC_POPULATION,
+    },
+    live_check: {
+      checked_at: live.checked_at, all_live: liveOk, live_count: live.live_count, source_total: live.source_total,
+      matched: match.matched, match_source: match.source, match_title: match.title,
+    },
+    absences,
+    addendum,
+    legal,
+    occurred_at: new Date(now).toISOString(),
+  };
+  return record;
+}
+
+function rowOf(record, node) {
+  return {
+    serial: record.serial, anomaly_id: record.id, lane: record.lane, lane_label: record.lane_label,
+    county: record.county, seat: record.seat,
+    entity: record.subject.ref, entity_label: record.subject.name,
+    place: record.subject.place, category: record.category, term: record.term,
+    status: record.status, source: record.subject.source, date: record.subject.date,
+    scope: record.subject.scope, money: record.subject.money, statute: record.subject.statute,
+    unreported: Boolean(record.subject.unreported), authority_release: record.subject.url ?? null,
+    source_reported: Boolean(record.subject.unreported), source_kind: record.subject.kind ?? null,
+    live_ok: record.live_check.all_live, live_match: record.live_check.matched,
+    absences: record.absences.length, metrics: record.metrics.length,
+    batch: record.batch, state: node ? node.state : null, cve: node ? node.packet.cve_id : null,
+    score: node ? node.score : null, band: node ? node.band : null, report_date: record.date,
+  };
+}
+
+function gateOf(snapshot, node, record) {
+  return {
+    state: node.state, cve: node.packet.cve_id, vendor: node.packet.vendor, product: node.packet.product,
+    date_added: node.packet.date_added, due_date: node.packet.due_date,
+    status: node.disposition ? node.disposition.status : null,
+    epss: node.disposition ? node.disposition.epss : null,
+    days_remaining: node.disposition ? node.disposition.days_remaining : null,
+    score: node.score, band: node.band, digest: node.packet.evidence_digest,
+    fec: { ok: node.checks.fec, injected: node.checks.fec_injected, corrected: node.checks.fec_corrected, frame_bytes: node.checks.fec_frame_bytes },
+    seal: node.seal, measured_at: snapshot.generated_at, tick_ms: snapshot.transport.tick_ms,
+  };
+}
+
+export async function georgiaConsumerBatch(batch = 1, now = Date.now()) {
+  const index = Math.max(1, Math.floor(Number(batch) || 1));
+  const first = GC_FIRST + (index - 1) * GC_BATCH_SIZE;
+  const [snapshot, live] = await Promise.all([mesh(now), loadLive(now)]);
+  const anomalies = [];
+  for (let offset = 0; offset < GC_BATCH_SIZE; offset += 1) {
+    const record = georgiaConsumerRecord(first + offset, live, now);
+    anomalies.push(rowOf(record, snapshot.nodes[offset % snapshot.nodes.length]));
+  }
+  const sourcePublic = publicLive(live);
+  const authorityUnreported = unreportedAuthority(live);
+  const contaminants = contaminantRegister(live);
+  return {
+    consumer_version: GC_VERSION,
+    scope: "GEORGIA_CONSUMER_PROTECTION_SOURCE_BOUNDED_REGISTER",
+    generated_at: snapshot.generated_at,
+    seq: snapshot.transport.seq,
+    tick_ms: snapshot.transport.tick_ms,
+    report_date: dateLine(now),
+    batch: index, batch_size: GC_BATCH_SIZE, batch_total: null, first, last: first + anomalies.length - 1,
+    next_serial: first + anomalies.length, count: anomalies.length,
+    county_total: GEORGIA_COUNTIES.length, source_ceiling: null, no_ceiling: true,
+    stream: `CONTINUOUS — NO CEILING · 25 RECORDS PER BATCH · 159 COUNTIES · 3 LANES · ${GC_DETECTED.length} DETECTED REFERENCES · ${GC_UNDETECTED.length} UNDETECTED REFERENCES · ${authorityUnreported.length} SOURCE-REPORTED AUTHORITY RELEASES OMITTED FROM PRIOR SNAPSHOT · ${contaminants.counts.detected} DETECTED CONTAMINANTS (${contaminants.counts.detected_live} LIVE) · ${contaminants.counts.undetected} UNDETECTED CONTAMINANTS · ${GC_ABSOLUTE_ABSENCES.length} ABSENCES`,
+    contaminants,
+    unreported_count: authorityUnreported.length,
+    unreported_enforcement_count: authorityUnreported.filter((item) => item.kind === "ENFORCEMENT").length,
+    unreported_authority: authorityUnreported,
+    source_reported_count: authorityUnreported.length,
+    source_reported_enforcement_count: authorityUnreported.filter((item) => item.kind === "ENFORCEMENT").length,
+    source_reported_matters: authorityUnreported,
+    entity_universe: GC_ENTITY_UNIVERSE,
+    classification: GC_CLASSIFICATION,
+    note: GC_REFERENCE_NOTE,
+    live_sources: sourcePublic,
+    population: GC_POPULATION,
+    penalties: GC_PENALTIES,
+    statutes: GC_STATUTES,
+    absences: GC_ABSOLUTE_ABSENCES.map(([title, status, note], index) => ({ number: index + 1, title, status, note })),
+    jurisdiction: {
+      authority: "Georgia Attorney General — Consumer Protection Division, Georgia Department of Law",
+      address: "40 Capitol Square SW, Atlanta, GA 30334",
+      phone: "(404) 651-8600 · toll-free in Georgia (800) 869-1123",
+      counties: GEORGIA_COUNTIES.map(([name, seat]) => ({ name, seat })),
+    },
+    anomalies,
+  };
+}
+
+export async function georgiaConsumerDossier(serial, now = Date.now()) {
+  const number = Math.floor(Number(serial) || 0);
+  if (!number || number < GC_FIRST) return null;
+  const [snapshot, live] = await Promise.all([mesh(now), loadLive(now)]);
+  const node = snapshot.nodes[(number - 1) % snapshot.nodes.length];
+  if (!node) return null;
+  const record = georgiaConsumerRecord(number, live, now);
+  if (!record) return null;
+  const batch = batchReport(number);
+  const dataAsOf = stamp(new Date(now));
+  return {
+    consumer_version: GC_VERSION,
+    scope: "GEORGIA_CONSUMER_PROTECTION_SOURCE_BOUNDED_REGISTER",
+    generated_at: snapshot.generated_at, seq: snapshot.transport.seq, anomaly_id: record.id,
+    report_date: dateLine(now),
+    header: {
+      addendum: pad4(number), report: `GEORGIA CONSUMER PROTECTION SOURCE-BOUNDED REPORT — ${dateLine(now).toUpperCase()}`,
+      batch_line: `BATCH ${batch.index} · RECORDS ${pad4(batch.first)}–${pad4(batch.last)} · 159 COUNTIES · 3 LANES · NO CEILING`,
+      subject: `UNDETECTED GEORGIA STATE CONSUMER VIOLATIONS — ${record.county.toUpperCase()} COUNTY (${record.seat.toUpperCase()}) — ${record.lane} — ${record.subject.name.toUpperCase()} — ${record.subject.type.toUpperCase()} — DATA AS OF ${dataAsOf}`,
+      data_as_of: dataAsOf, classification: GC_CLASSIFICATION,
+      marking_note: "Public record ledger with live authority checks and a reference snapshot. Not a census of Georgia businesses. Not an allegation against any business not named in a public source. Absence is not a finding that no violation occurred.",
+      distribution: `CP / GA-AG-CPD / ${record.id} (PUBLIC RECORD — SOURCE-BOUNDED)`,
+      priority: record.lane === "DETECTED" ? "P1 — LOGGED PUBLIC RECORD" : record.lane === "UNDETECTED" ? "P2 — UNRESOLVED GAP" : "P3 — DATA ABSENCE",
+      window: `${stamp(new Date(now))} 0000Z – ${stamp(new Date(now))} 2400Z`,
+      detail_scale: "Full brief per record: live source status, 18 metrics, explicit absences, penalty matrix, all 11 statutory authorities, the source-reported authority addendum with exact release terms and section 9 contaminant addendum covering biological, chemical and nuclear contaminants across all 159 counties and all active state entities.",
+    },
+    authority: {
+      agency: "Georgia Attorney General — Consumer Protection Division",
+      parent: "Georgia Department of Law",
+      address: "40 Capitol Square SW, Atlanta, GA 30334",
+      phone: "(404) 651-8600 · toll-free in Georgia (800) 869-1123",
+      hours: "Monday–Friday, 8:00 a.m.–5:00 p.m. Eastern",
+      website: "https://consumer.georgia.gov/",
+      scope: "Protects Georgia consumers and legitimate businesses from unfair and deceptive practices in consumer transactions through complaint investigation, marketplace monitoring, law enforcement, consumer education and civil suits under the FBPA and related statutes.",
+      limits: "The Division does not represent individual consumers in every dispute. It prioritizes complaints that show a pattern affecting the public good and refers matters within another agency's specific jurisdiction.",
+    },
+    detection: {
+      source: "Live authority checks plus public-record reference snapshot",
+      live_checked_at: live.checked_at,
+      basis: record.lane === "DETECTED"
+        ? "The named record is a logged public enforcement, recall or warning record. It is not automatically a court finding of an FBPA violation."
+        : record.lane === "UNDETECTED"
+          ? "The record documents a failure to report or respond, or an outbreak without a recall. No public violation finding or penalty is linked unless stated."
+          : "The record documents the absence of a public dataset. It is not a finding that no violation occurred.",
+    },
+    live_gate: gateOf(snapshot, node, record),
+    live_sources: publicLive(live),
+    population: GC_POPULATION,
+    penalties: GC_PENALTIES,
+    enforcement_note: GC_ENFORCEMENT_NOTE,
+    statutes: GC_STATUTES,
+    unreported_addendum: record.addendum,
+    record,
+    note: GC_REFERENCE_NOTE,
+  };
+}
+
+export function georgiaConsumerIds() {
+  return { first: GC_FIRST, batch_size: GC_BATCH_SIZE, county_total: GEORGIA_COUNTIES.length, lanes: LANES, cycle: CYCLE };
+}
