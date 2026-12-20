@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "authority_manifest",
+  "description": "Authority manifest schema from section 5.3.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_id",
+    "oracle_version",
+    "policy_id",
+    "authority_plane",
+    "admitted_events",
+    "unavailable_records",
+    "contradictions",
+    "seal"
+  ],
+  "properties": {
+    "manifest_id": { "type": "string" },
+    "oracle_version": { "type": "string" },
+    "policy_id": { "type": "string" },
+    "authority_plane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classified_access", "pdb_clearance", "non_public_data", "espionage_lens"],
+      "properties": {
+        "classified_access": { "type": "string", "enum": ["PUBLIC_SURROGATE_ONLY"] },
+        "pdb_clearance": { "type": "string", "enum": ["DECLASSIFIED_ARCHIVE_ONLY"] },
+        "non_public_data": { "type": "string", "enum": ["LABELED_PUBLIC_SURROGATE_COLLECTED"] },
+        "espionage_lens": { "type": "string", "enum": ["ANALYTIC_RUBRIC_ONLY"] }
+      }
+    },
+    "admitted_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event_id", "card_id", "rat_id", "source_class", "endpoint", "retrieved_at", "content_hash", "authority_label", "authority_grant_edge"],
+        "properties": {
+          "event_id": { "type": "string" },
+          "card_id": { "type": "string" },
+          "rat_id": { "type": "string" },
+          "source_class": { "type": "string" },
+          "endpoint": { "type": "string" },
+          "retrieved_at": { "type": "string", "format": "date-time" },
+          "content_hash": { "type": "string" },
+          "authority_label": { "type": "string", "enum": ["non_normative_annotation"] },
+          "authority_grant_edge": { "type": "string" }
+        }
+      }
+    },
+    "unavailable_records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["card_id", "reason", "state"],
+        "properties": {
+          "card_id": { "type": "string" },
+          "reason": { "type": "string" },
+          "state": { "type": "string" }
+        }
+      }
+    },
+    "contradictions": { "type": "array", "items": { "type": "object" } },
+    "seal": { "type": "string" }
+  }
+}

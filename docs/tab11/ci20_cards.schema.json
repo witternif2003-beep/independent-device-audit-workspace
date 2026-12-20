@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ci20_cards",
+  "description": "One card per anomaly indicator. cards = records x 20.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "card_id",
+      "anomaly_id",
+      "indicator_id",
+      "state",
+      "job_id",
+      "rat_id",
+      "source_class",
+      "query",
+      "search_log"
+    ],
+    "properties": {
+      "card_id": { "type": "string", "pattern": "^WH-[0-9]{5}-I[0-9]{2}$" },
+      "anomaly_id": { "type": "string" },
+      "indicator_id": { "type": "string", "enum": ["I01","I02","I03","I04","I05","I06","I07","I08","I09","I10","I11","I12","I13","I14","I15","I16","I17","I18","I19","I20"] },
+      "state": { "type": "string", "enum": ["QUEUED","CAPTURE_RUNNING","GENERATING","VALIDATING","SOURCE_BOUND","ADJUDICATED","REVIEW_REQUIRED","RETRY_SCHEDULED","ZERO_MATCHES_RETRY_SCHEDULED","PUBLIC_SURROGATE_PROVISIONING","ARCHIVAL_PUBLIC_SOURCE_ONLY","SCOPE_BOUND_PUBLIC_ENDPOINTS"] },
+      "job_id": { "type": "string" },
+      "rat_id": { "type": "string" },
+      "source_class": { "type": "string" },
+      "query": { "type": "string" },
+      "search_log": { "type": "array", "items": { "type": "object" } },
+      "next_attempt_at": { "type": "string", "format": "date-time" },
+      "source_bindings": { "type": "array", "items": { "type": "object" } },
+      "reverify_at": { "type": "string", "format": "date-time" },
+      "reviewer_required": { "type": "boolean" }
+    }
+  }
+}
