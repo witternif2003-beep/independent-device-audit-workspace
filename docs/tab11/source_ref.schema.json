@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "source_ref",
+  "description": "Source reference schema. retrieved_at is required on 100% of source_refs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["url", "source_class", "retrieved_at", "content_hash"],
+  "properties": {
+    "url": { "type": "string", "format": "uri" },
+    "publisher": { "type": "string" },
+    "source_class": { "type": "string" },
+    "published_at": { "type": ["string", "null"], "format": "date-time" },
+    "published_at_status": { "type": "string", "enum": ["VERIFIED_PUBLICATION_DATE", "UNVERIFIED_PUBLICATION_DATE"] },
+    "retrieved_at": { "type": "string", "format": "date-time" },
+    "content_hash": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "status": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["published_at"], "properties": { "published_at": { "const": null } } },
+      "then": { "required": ["published_at_status"], "properties": { "published_at_status": { "const": "UNVERIFIED_PUBLICATION_DATE" } } }
+    }
+  ]
+}
