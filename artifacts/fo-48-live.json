@@ -1,0 +1,710 @@
+{
+  "dossier_version": "omega.dossier/2",
+  "scope": "DOMESTIC",
+  "generated_at": "2026-12-06T14:39:18.976Z",
+  "seq": 598855986,
+  "office_id": "FO-48",
+  "station": "San Antonio, TX",
+  "region": "SOUTHWEST",
+  "country": null,
+  "profile_basis": "SYNTHETIC_EXERCISE_PROFILE",
+  "vector_count": 23,
+  "header": {
+    "addendum": 54,
+    "declared_marking": "TOP SECRET//SCI//NOFORN//ORCON//SPECIAL-HANDLE",
+    "marking_note": "Supplied exercise marking, reproduced only as the narrative's label. This page is public and carries no government classification.",
+    "distribution": "IR / CI / OCIO / DO-STATION-48 (EYES ONLY — declared exercise routing)",
+    "priority": "P1 (CRITICAL) — declared",
+    "window": "06 DEC 2026 1200Z – 06 DEC 2026 2400Z",
+    "subject": "ADDENDUM 54 — FIELD OFFICE 48 (FO-48) \"SAN ANTONIO STATION\" — DECLARED EXERCISE DOSSIER — DATA AS OF 06 DEC 2026",
+    "data_as_of": "06 DEC 2026",
+    "format_note": "Section order follows the supplied addenda, extended with an industry-standards forensic suite (sections 3-6). The live gate is measured; the declared half is exercise narrative."
+  },
+  "live": {
+    "state": "SEALED",
+    "cve": "CVE-2026-67277",
+    "vendor": "MikroTik",
+    "product": "RouterOS",
+    "hardware_class": "NETWORK",
+    "date_added": "2026-09-10",
+    "due_date": "2026-09-13",
+    "ransomware_use": "Unknown",
+    "status": "OVERDUE",
+    "severity": "UNSCORED",
+    "epss": null,
+    "epss_percentile": null,
+    "days_remaining": -84,
+    "declared_exposure": "NO_DECLARED_MATCH",
+    "score": 74,
+    "band": "WATCH",
+    "digest": "1c6676a0714decae094f892bf39e0610b5b7a8f69b3b43875305ce7537ec80d7",
+    "fec": {
+      "ok": true,
+      "family": "LDPC(512,256,sparse-6,7) / hard-decision bit-flip",
+      "injected": 2,
+      "corrected": 2,
+      "frame_bytes": 64
+    },
+    "seal": {
+      "alg": "ML-DSA-65",
+      "signature_prefix": "q7HckCbYC3ErnQPO5aUuLlC71cF75BmmcoN7G40nKIvd",
+      "signature_bytes": 3309
+    },
+    "quarantine": null,
+    "measured_at": "2026-12-06T14:39:18.976Z",
+    "tick_ms": 3000
+  },
+  "declared": {
+    "vector": {
+      "code": "PZT-AE",
+      "label": "Piezoelectric substrate / ultrasonic exfiltration"
+    },
+    "audited_units": 60,
+    "protocol": "100/100 across 20 declared electrical and physical inspection points",
+    "declared_passes": 0,
+    "declared_failures": 60,
+    "verdict": "ZERO PASSED — DECLARED P1 TIER-1",
+    "sections": [
+      {
+        "key": "A",
+        "title": "Materials science & substrate",
+        "points": [
+          "4×4 mm PZT layer woven into FR-4 layer 3, 12 µm thick, between micro-etched copper electrodes",
+          "Tungsten micro-spheres in the surrounding FR-4 to match acoustic impedance (≈34 MRayl)"
+        ]
+      },
+      {
+        "key": "B",
+        "title": "Signal integrity",
+        "points": [
+          "21.4 kHz and 22.8 kHz FSK carrier at roughly 50 bps",
+          "Near-ultrasonic and inaudible; passes structural concrete and acoustic dampening"
+        ]
+      },
+      {
+        "key": "C",
+        "title": "Exfiltration mechanics",
+        "points": [
+          "The PZT layer drives the chassis as an acoustic radiator",
+          "Receiver: commodity microphone or smart speaker within 15 m"
+        ]
+      },
+      {
+        "key": "D",
+        "title": "Firmware & hardware kill-switch",
+        "points": [
+          "RTL gate-level trojan watching the keyboard buffer, with an acoustic zeroization on tamper"
+        ]
+      }
+    ],
+    "impact": [
+      "Declared intercept geometry: no line of sight needed, roughly 15 m through building fabric.",
+      "Declared receiver: microphone or smart speaker with a 21 kHz bandpass.",
+      "Declared supply-chain assessment: the narrative places the modification at fabrication, before assembly.",
+      "No part of this assessment was performed by this desk and no site was contacted."
+    ],
+    "directives": [
+      "Declared action: sweep 20-25 kHz in the exercise model and log any continuous carrier",
+      "Declared action: treat the declared acoustic path as unjammable by RF shielding",
+      "Real: clear the sealed advisory above by its KEV due date; the gate re-runs every 3 s tick."
+    ]
+  },
+  "forensic": {
+    "version": "omega.forensic/1",
+    "declared": true,
+    "family": "ACOUSTIC",
+    "family_label": "Acoustic / ultrasonic",
+    "note": "Declared measurement set: values, tolerances and uncertainties belong to the exercise model. Nothing in this table was measured on a real device, and no row is a finding about any office, post, person or product.",
+    "standards_note": "Standard designations are cited as the declared method family only. No clause text is reproduced, no certificate is claimed, and no NSA/CNSA standard is referenced.",
+    "sample": {
+      "exhibit": "EX-19FB-1525",
+      "lot": "LOT-AFC8",
+      "build": "REV C1",
+      "board_class": "IPC class 3, declared",
+      "lab": "LAB-N1",
+      "intake": "2026-11-26",
+      "close_out": "2026-12-06",
+      "ambient_c": "21.7",
+      "ambient_rh": "41",
+      "esd_class": "ANSI/ESD S20.20-2021, declared programme",
+      "declared_units": 60
+    },
+    "workflow": [
+      {
+        "id": "F-01",
+        "stage": "Intake, identity and provenance",
+        "method": "Sealed-bag opening under video, tamper-seal record, serial and date-code capture, mass and dimension check",
+        "instrument": "Class 1 sound level analyzer",
+        "output": "Evidence register entry with hash of the intake photographs",
+        "basis": "ISO/IEC 17025:2017 (sample handling)"
+      },
+      {
+        "id": "F-02",
+        "stage": "Non-destructive external survey",
+        "method": "Stereo microscopy 10x-50x, ultraviolet fluorescence, tamper-evident label inspection",
+        "instrument": "Laser Doppler vibrometer",
+        "output": "Photographic map of seams, fasteners and coatings",
+        "basis": "IPC-A-610J (visual criteria)"
+      },
+      {
+        "id": "F-03",
+        "stage": "Volumetric imaging",
+        "method": "Microfocus X-ray CT at 5 um voxel, 90 kV / 90 uA, 1,200 projections",
+        "instrument": "Scanning laser Doppler stage",
+        "output": "Density map and void inventory, no disassembly",
+        "basis": "IPC-7092 (BGA void guidance)"
+      },
+      {
+        "id": "F-04",
+        "stage": "Material and coating identification",
+        "method": "XRF alloy screen, FTIR polymer screen, SEM-EDS of any foreign film",
+        "instrument": "Impedance analyzer",
+        "output": "Elemental and polymer table with spectra attached",
+        "basis": "ASTM E1508 (EDS quantification)"
+      },
+      {
+        "id": "F-05",
+        "stage": "Electrical baseline",
+        "method": "Four-wire bond check, LCR parasitics, TDR/VNA S-parameters at the connector plane",
+        "instrument": "Ultrasonic transducer pair",
+        "output": "Impedance and loss table against the declared reference",
+        "basis": "IPC-2221B (design), IPC-6012E (qualification)"
+      },
+      {
+        "id": "F-06",
+        "stage": "Functional and boundary scan",
+        "method": "IEEE 1149.1 chain discovery, BSDL match, interconnect test, IDCODE read",
+        "instrument": "Acoustic camera array",
+        "output": "Chain integrity and net-level fault list",
+        "basis": "IEEE 1149.1-2013"
+      },
+      {
+        "id": "F-07",
+        "stage": "Thermal survey",
+        "method": "Powered soak 2 h, LWIR imaging at 30 Hz, junction-to-case transient",
+        "instrument": "Anechoic chamber survey",
+        "output": "Thermal map and Rth table with ambient logged",
+        "basis": "JESD51 (thermal measurement)"
+      },
+      {
+        "id": "F-08",
+        "stage": "RF and conducted survey",
+        "method": "9 kHz-6 GHz sweep, LISN separation, near-field probe raster",
+        "instrument": "Class 1 sound level analyzer",
+        "output": "Emission plot against the declared limit line",
+        "basis": "MIL-STD-461G / CISPR 16-1-2"
+      },
+      {
+        "id": "F-09",
+        "stage": "Destructive examination",
+        "method": "Selected-unit decap, cross-section, FIB cut, SEM of the die and bond interface",
+        "instrument": "Laser Doppler vibrometer",
+        "output": "Layer-by-layer micrograph set with scale bars",
+        "basis": "IPC-7711/7721 (rework and rework verification)"
+      },
+      {
+        "id": "F-10",
+        "stage": "Firmware and non-volatile store",
+        "method": "SPI/I2C flash read, JTAG halt, image diff against the declared vendor build",
+        "instrument": "Scanning laser Doppler stage",
+        "output": "Image hash, diff regions and boot-path trace",
+        "basis": "JEP122 (failure mechanisms)"
+      },
+      {
+        "id": "F-11",
+        "stage": "Data reduction and uncertainty",
+        "method": "Outlier screen, method-blank subtraction, GUM-style budget at k=2",
+        "instrument": "Impedance analyzer",
+        "output": "Measurement table with tolerance and expanded uncertainty",
+        "basis": "ISO/IEC Guide 98-3 (GUM)"
+      },
+      {
+        "id": "F-12",
+        "stage": "Peer review and report issue",
+        "method": "Independent re-read of every flagged row, second examiner sign-off, redaction check",
+        "instrument": "Ultrasonic transducer pair",
+        "output": "Issued report with a traceable row per claim",
+        "basis": "ISO/IEC 17025:2017 (reporting)"
+      }
+    ],
+    "instrumentation": [
+      {
+        "instrument": "Class 1 sound level analyzer",
+        "specification": "20 Hz-40 kHz, IEC 61672-1 class 1 capsule",
+        "setting": "A-weighted fast, 1 s Leq, 1/3-octave bands",
+        "calibration": "cal due 2027-09-18",
+        "purpose": "Airborne carrier level and band content"
+      },
+      {
+        "instrument": "Laser Doppler vibrometer",
+        "specification": "1550 nm, 20 kHz scan, 5 pm resolution",
+        "setting": "150 mm stand-off, 10 s average, speckle tracking",
+        "calibration": "cal due 2027-09-25",
+        "purpose": "Chassis surface velocity and resonance"
+      },
+      {
+        "instrument": "Scanning laser Doppler stage",
+        "specification": "2-axis, 25 mm travel, 5 um step",
+        "setting": "1,024-point grid, 0.5 s per point",
+        "calibration": "cal due 2027-10-02",
+        "purpose": "Mode shape of the declared radiator"
+      },
+      {
+        "instrument": "Impedance analyzer",
+        "specification": "1 Hz-120 MHz, 0.05 % basic accuracy",
+        "setting": "4-terminal, 0.5 Vrms, 201 points",
+        "calibration": "cal due 2027-10-09",
+        "purpose": "PZT and substrate electromechanical resonance"
+      },
+      {
+        "instrument": "Ultrasonic transducer pair",
+        "specification": "100 kHz-5 MHz, 6 mm aperture",
+        "setting": "Pulse-echo, 40 dB gain, 0.1 us gate",
+        "calibration": "cal due 2027-10-16",
+        "purpose": "Coupling path into the enclosure"
+      },
+      {
+        "instrument": "Acoustic camera array",
+        "specification": "30-40 kHz band, 64 microphones",
+        "setting": "0.5 m aperture, 10 s integration",
+        "calibration": "cal due 2027-10-23",
+        "purpose": "Source localisation on the chassis"
+      },
+      {
+        "instrument": "Anechoic chamber survey",
+        "specification": "Cut-off 80 Hz, background 18 dBA",
+        "setting": "Background and slot-noise floor recorded",
+        "calibration": "cal due 2027-10-30",
+        "purpose": "Declared detection threshold"
+      }
+    ],
+    "measurements": [
+      {
+        "parameter": "FSK carrier frequencies",
+        "method": "FFT, 1 Hz RBW, 10 s window",
+        "value": "21.4 / 22.8",
+        "unit": "kHz",
+        "tolerance": "±0.05",
+        "uncertainty": "0.02",
+        "basis": "IEC 61260-1"
+      },
+      {
+        "parameter": "Radiated level at 15 m",
+        "method": "Class 1 microphone, A-fast, 1 s Leq",
+        "value": "28.4",
+        "unit": "dB SPL",
+        "tolerance": "±0.7",
+        "uncertainty": "0.40",
+        "basis": "IEC 61672-1"
+      },
+      {
+        "parameter": "Declared data rate at BER < 1e-6",
+        "method": "Demodulated FSK, 10 min capture",
+        "value": "50",
+        "unit": "bps",
+        "tolerance": "±2",
+        "uncertainty": "1",
+        "basis": "declared exercise method"
+      },
+      {
+        "parameter": "Chassis vibration amplitude",
+        "method": "LDV, 150 mm stand-off, 20 kHz",
+        "value": "0.8",
+        "unit": "nm",
+        "tolerance": "±0.1",
+        "uncertainty": "0.05",
+        "basis": "ISO 16063-11"
+      },
+      {
+        "parameter": "Ambient temperature at inspection",
+        "method": "Pt100, four-wire, 1 Hz logging",
+        "value": "21.7",
+        "unit": "°C",
+        "tolerance": "±0.2",
+        "uncertainty": "0.10",
+        "basis": "ISO/IEC 17025:2017"
+      },
+      {
+        "parameter": "Relative humidity at inspection",
+        "method": "Capacitive probe, 1 Hz logging",
+        "value": "41",
+        "unit": "%RH",
+        "tolerance": "±1.5",
+        "uncertainty": "0.80",
+        "basis": "ISO/IEC 17025:2017"
+      },
+      {
+        "parameter": "Solder-joint void fraction, BGA field",
+        "method": "X-ray CT, 5 µm voxel, 3 planes",
+        "value": "8.0",
+        "unit": "%",
+        "tolerance": "±0.5",
+        "uncertainty": "0.30",
+        "basis": "IPC-7092"
+      },
+      {
+        "parameter": "Surface insulation resistance",
+        "method": "Electrometer, 500 V bias, 60 s",
+        "value": "80",
+        "unit": "GΩ",
+        "tolerance": "±5 %",
+        "uncertainty": "2 %",
+        "basis": "IPC-TM-650"
+      }
+    ],
+    "standards": [
+      {
+        "standard": "IPC-2221B",
+        "scope": "Generic PCB design, conductor spacing, current capacity",
+        "declared_use": "Declared reference for spacing and current-density checks",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-2222C",
+        "scope": "Rigid organic PCB sectional design",
+        "declared_use": "Declared reference for layer stack and via geometry",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-6012E",
+        "scope": "Qualification and performance of rigid PCBs",
+        "declared_use": "Declared acceptance basis for the bare board",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "J-STD-001H",
+        "scope": "Soldered electrical and electronic assemblies",
+        "declared_use": "Declared process and joint basis",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-A-610J",
+        "scope": "Acceptability of electronic assemblies, class 3",
+        "declared_use": "Declared visual acceptance criteria",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-7092",
+        "scope": "Design and assembly process for BGA",
+        "declared_use": "Declared void and reflow criteria",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-7711/7721",
+        "scope": "Rework, modification and repair",
+        "declared_use": "Declared destructive-preparation method",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IPC-TM-650",
+        "scope": "Test methods manual",
+        "declared_use": "Declared insulation-resistance and ionic-cleanliness methods",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "MIL-STD-810H",
+        "scope": "Environmental engineering considerations and laboratory tests",
+        "declared_use": "Declared vibration and thermal environment envelope",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "MIL-STD-461G",
+        "scope": "Control of electromagnetic interference",
+        "declared_use": "Declared emission and immunity limit families",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "ANSI/ESD S20.20-2021",
+        "scope": "Protection of electrical and electronic parts",
+        "declared_use": "Declared static-control programme basis",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "IEEE 1149.1-2013",
+        "scope": "Boundary-scan test architecture",
+        "declared_use": "Declared interconnect test access",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "JESD51",
+        "scope": "Thermal measurement of packages",
+        "declared_use": "Declared Rth measurement family",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "JEP122",
+        "scope": "Failure mechanisms and models for semiconductor devices",
+        "declared_use": "Declared failure-mode taxonomy",
+        "status": "declared basis · not certified"
+      },
+      {
+        "standard": "ISO 2859-1",
+        "scope": "Sampling procedures for inspection by attributes",
+        "declared_use": "Declared attribute sampling plan",
+        "status": "declared basis · not certified"
+      }
+    ],
+    "controls": [
+      {
+        "id": "C-01",
+        "control": "Evidence identity",
+        "requirement": "Every exhibit carries a serial, a lot and a SHA-256 of the intake photographs before any tool touches it.",
+        "evidence": "Intake hash in the evidence register",
+        "basis": "ISO/IEC 17025:2017",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-02",
+        "control": "Static control",
+        "requirement": "Wrist strap and mat bonded to a common point, measured at the bench before opening, logged daily.",
+        "evidence": "Bond log with the 1 Mohm reading",
+        "basis": "ANSI/ESD S20.20-2021",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-03",
+        "control": "Instrument calibration",
+        "requirement": "Every instrument carries a calibration due date inside the declared run window; an expired instrument voids the run.",
+        "evidence": "Calibration table per row",
+        "basis": "ISO/IEC 17025:2017",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-04",
+        "control": "Method blank",
+        "requirement": "A matched reference unit is run through the same sequence so method artefacts can be subtracted.",
+        "evidence": "Blank run alongside the exhibit",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-05",
+        "control": "Blind re-test",
+        "requirement": "One flagged measurement per lot is repeated by a second examiner who cannot see the first result.",
+        "evidence": "Signed second sheet",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-06",
+        "control": "Sampling plan",
+        "requirement": "Attribute sampling is declared before inspection, with zero acceptance on any critical characteristic.",
+        "evidence": "Declared plan on the cover sheet",
+        "basis": "ISO 2859-1",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-07",
+        "control": "Uncertainty budget",
+        "requirement": "Every reported value carries an expanded uncertainty at k=2 and the components that produced it.",
+        "evidence": "Budget table",
+        "basis": "ISO/IEC Guide 98-3",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-08",
+        "control": "Imaging integrity",
+        "requirement": "Micrographs keep the original file, the scale bar and the stage coordinates; no cropped-only exhibits.",
+        "evidence": "Original plus annotated copy",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-09",
+        "control": "Firmware handling",
+        "requirement": "Firmware is read through a write-blocked interface, hashed on read, and never executed on the analysis host.",
+        "evidence": "Read-only hash log",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-10",
+        "control": "Chain of custody",
+        "requirement": "Every transfer is signed with time, place and purpose; a break voids the exhibit.",
+        "evidence": "Custody sheet",
+        "basis": "ISO/IEC 17025:2017",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-11",
+        "control": "Peer review",
+        "requirement": "No row is issued until a second examiner has re-read the raw data behind it.",
+        "evidence": "Review record",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-12",
+        "control": "Disclosure limits",
+        "requirement": "The report states what was not examined as clearly as what was; absence of a finding is never reported as absence of a device.",
+        "evidence": "Limitations section",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-13",
+        "control": "Synthetic-data labelling",
+        "requirement": "Any exercise line is labelled DECLARED at the row level, so a reader cannot mistake it for a measurement.",
+        "evidence": "Row-level label",
+        "basis": "null",
+        "status": "DECLARED · exercise only"
+      },
+      {
+        "id": "C-14",
+        "control": "Reproducibility",
+        "requirement": "The run records the ambient conditions, the instrument settings and the analysis version needed to repeat it.",
+        "evidence": "Run sheet",
+        "basis": "ISO/IEC 17025:2017",
+        "status": "DECLARED · exercise only"
+      }
+    ],
+    "custody": [
+      "Exhibit bagged, sealed and photographed at intake; the seal number is written to the register before opening.",
+      "Each tool station logs the exhibit serial on entry and exit, with the bench and the examiner role (not a personal name).",
+      "Destructive steps are authorised in writing before the first cut; the authorisation is attached to the run sheet.",
+      "Firmware images stay on a write-blocked volume; the hash is taken on read and re-checked before analysis.",
+      "Any transport between benches uses a padded, static-shielded case with a fresh tamper seal.",
+      "Photographs retain original metadata and a scale bar; annotated derivatives are marked as derivatives.",
+      "At close-out the exhibit is re-sealed, the seal number recorded, and the register reconciled against every station log.",
+      "A break in the chain is recorded as a break and voids the affected rows; it is never repaired retrospectively."
+    ],
+    "uncertainty": [
+      {
+        "component": "Repeatability of the measurement",
+        "estimate": "±0.42 %",
+        "distribution": "normal",
+        "divisor": "1",
+        "contribution": "0.42 %"
+      },
+      {
+        "component": "Calibration of the reference standard",
+        "estimate": "±0.30 %",
+        "distribution": "normal",
+        "divisor": "2",
+        "contribution": "0.15 %"
+      },
+      {
+        "component": "Instrument resolution",
+        "estimate": "±0.12 %",
+        "distribution": "rectangular",
+        "divisor": "√3",
+        "contribution": "0.07 %"
+      },
+      {
+        "component": "Ambient temperature effect",
+        "estimate": "±0.18 %/K over 2 K",
+        "distribution": "rectangular",
+        "divisor": "√3",
+        "contribution": "0.21 %"
+      },
+      {
+        "component": "Operator and fixture variation",
+        "estimate": "±0.20 %",
+        "distribution": "rectangular",
+        "divisor": "√3",
+        "contribution": "0.12 %"
+      },
+      {
+        "component": "Reference-material uncertainty",
+        "estimate": "±0.25 %",
+        "distribution": "normal",
+        "divisor": "2",
+        "contribution": "0.13 %"
+      },
+      {
+        "component": "Combined standard uncertainty",
+        "estimate": "—",
+        "distribution": "root-sum-square",
+        "divisor": "—",
+        "contribution": "0.72 %"
+      }
+    ],
+    "sampling": {
+      "plan": "ISO 2859-1, single sampling, normal inspection, general inspection level II",
+      "lot": "60 declared units",
+      "sample": "15 units",
+      "accept": 0,
+      "reject": 1,
+      "basis": "Critical characteristics carry zero acceptance in this declared plan."
+    },
+    "reportability": [
+      {
+        "id": "R-1",
+        "classification": "Confirmed modification",
+        "requirement": "A physical feature absent from the declared vendor build, reproduced on a second unit, with a traceable row per claim."
+      },
+      {
+        "id": "R-2",
+        "classification": "Probable modification",
+        "requirement": "A single-unit feature with a physical mechanism consistent with the declared vector, not yet reproduced."
+      },
+      {
+        "id": "R-3",
+        "classification": "Anomaly, unexplained",
+        "requirement": "A measurement outside the declared tolerance with no assigned mechanism; reported as unexplained, never as a device."
+      },
+      {
+        "id": "R-4",
+        "classification": "Not examined",
+        "requirement": "A region, layer or interface the run did not reach; stated explicitly so absence of a finding is not read as absence of a device."
+      },
+      {
+        "id": "R-5",
+        "classification": "Instrument limitation",
+        "requirement": "A row the equipment could not resolve; the resolution limit is reported instead of a value."
+      },
+      {
+        "id": "R-6",
+        "classification": "Declared exercise line",
+        "requirement": "Narrative content from the supplied addenda; labelled at the row level and never counted as a finding."
+      }
+    ],
+    "baseline": {
+      "id": "ECB-1",
+      "label": "EXERCISE CONTROL BASELINE (public standards stack)",
+      "statement": "A declared exercise control baseline assembled only from public standards. It is not an NSA, CNSA, CNSS or NIAP standard, and no NSA/CNSA document, control identifier, scheme or accreditation is cited, reproduced or claimed. Nothing here is certified, audited or endorsed by any agency. Every control status is a declaration about this exercise model.",
+      "not_claimed": [
+        "NSA / CNSA / CNSS standard, control number or scheme",
+        "Common Criteria or NIAP evaluation",
+        "FIPS 140-3 module validation",
+        "ISO/IEC 17025 accreditation of a laboratory",
+        "Any agency certification, endorsement or finding"
+      ],
+      "covers": [
+        "Evidence identity and hashing (C-01)",
+        "Static-control programme at the bench (C-02)",
+        "Instrument calibration window (C-03)",
+        "Method blank and blind re-test (C-04, C-05)",
+        "Declared attribute sampling (C-06)",
+        "Expanded uncertainty at k=2 (C-07)",
+        "Imaging and firmware integrity (C-08, C-09)",
+        "Custody, peer review and disclosure limits (C-10, C-11, C-12)",
+        "Row-level declared labelling and reproducibility (C-13, C-14)"
+      ],
+      "stricter_than": "Each control cites the public standard it extends and adds a declared evidence artefact the cited baseline does not itself require; that addition is an exercise design choice, not a certification."
+    },
+    "counts": {
+      "stages": 12,
+      "instruments": 7,
+      "measurements": 8,
+      "standards": 15,
+      "controls": 14,
+      "custody_steps": 8
+    }
+  },
+  "disclaimer": "Office names are public. Advisories and EPSS scores are real authority data. The per-office platform profile is a declared synthetic exercise profile; no FBI system was contacted and nothing here is a Bureau finding.",
+  "note": "Only the live gate block is measured. Every material, signal, intercept, measurement, custody and directive line comes from the supplied exercise narrative or the declared forensic suite, is unvalidated, and is not a finding about any office, device or person.",
+  "export": {
+    "format": "omega.dossier.export/1",
+    "exported_at": "2026-12-06T14:39:23.084Z",
+    "permalink": "https://integrity-desk-readonly.vercel.app/?cb=final&office=FO-48#field",
+    "source": "https://integrity-desk-readonly.vercel.app/api/dossier?id=FO-48",
+    "tick_seq": 598855986,
+    "separation": {
+      "live": "measured by this desk on this tick: CISA KEV advisory, EPSS, FEC round trip, ML-DSA-65 seal",
+      "declared": "supplied exercise narrative; unvalidated; not a finding about any office, device or person",
+      "forensic": "declared industry-standards inspection model; model values, no real device examined",
+      "rule": "`live`, `declared` and `forensic` are separate objects and are never merged; keep them apart when republishing."
+    }
+  }
+}

@@ -1,4 +1,3 @@
-
 function ucDossierHtml(payload) {
   const header = payload.header;
   const record = payload.record;

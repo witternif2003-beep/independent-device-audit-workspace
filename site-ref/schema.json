@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:independent-device-audit:p1-tier1-schema:v1",
+  "title": "P1 Tier-1 Hardware Audit Export",
+  "description": "Input contract for the independent local audit workspace. This is an application schema, not an FBI, NSA, or industry certification.",
+  "oneOf": [
+    {
+      "type": "array",
+      "items": { "$ref": "#/$defs/deviceAudit" }
+    },
+    {
+      "type": "object",
+      "required": ["devices"],
+      "properties": {
+        "devices": { "type": "array", "items": { "$ref": "#/$defs/deviceAudit" } }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["records"],
+      "properties": {
+        "records": { "type": "array", "items": { "$ref": "#/$defs/deviceAudit" } }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["audits"],
+      "properties": {
+        "audits": { "type": "array", "items": { "$ref": "#/$defs/deviceAudit" } }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^sha256:[a-fA-F0-9]{64}$"
+    },
+    "deviceAudit": {
+      "type": "object",
+      "required": [
+        "office", "state_or_territory", "asset_id", "device_id", "site", "model",
+        "serial_hash", "hardware_class", "firmware_hash", "secure_boot_state",
+        "tee_attestation_age", "last_calibration_date", "operation_score",
+        "malfunction_category", "compromised_confidence", "exceeded_max_ceiling_metrics",
+        "forensic_deep_dive_20", "audit_status", "evidence_hash", "battery",
+        "designed_score", "device_tier"
+      ],
+      "properties": {
+        "office": { "type": "string", "minLength": 1 },
+        "state_or_territory": { "type": "string", "minLength": 1 },
+        "asset_id": { "type": "string", "minLength": 1 },
+        "device_id": { "type": "string", "minLength": 1 },
+        "site": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "serial_hash": { "type": "string", "minLength": 1 },
+        "hardware_class": { "type": "string", "minLength": 1 },
+        "firmware_hash": { "type": "string", "minLength": 1 },
+        "secure_boot_state": { "type": "string", "minLength": 1 },
+        "tee_attestation_state": { "enum": ["VALID", "INVALID", "MISMATCH", "REVOKED", "FAIL", "UNKNOWN"] },
+        "tee_attestation_age": { "type": "number", "minimum": 0 },
+        "critical_fail_count": { "type": "integer", "minimum": 0 },
+        "last_calibration_date": { "type": "string", "format": "date" },
+        "operation_score": { "type": "number", "minimum": 0, "maximum": 100 },
+        "malfunction_category": { "type": "string", "minLength": 1 },
+        "compromised_confidence": { "type": "number", "minimum": 0, "maximum": 100 },
+        "exceeded_max_ceiling_metrics": {
+          "oneOf": [
+            { "type": "array", "items": { "type": "string" } },
+            { "type": "string" }
+          ]
+        },
+        "forensic_deep_dive_20": {
+          "type": "array",
+          "minItems": 20,
+          "maxItems": 20,
+          "items": { "$ref": "#/$defs/metric" }
+        },
+        "audit_status": { "type": "string", "minLength": 1 },
+        "evidence_hash": { "$ref": "#/$defs/sha256" },
+        "battery": { "const": "10_POINT_S_TIER_OMEGA_ADMIN_BATTERY" },
+        "designed_score": { "type": "number", "const": 100 },
+        "device_tier": { "const": "P1_TIER_1" },
+        "deployment_status": { "enum": ["DEPLOYED", "IN_STORAGE", "DECOMMISSIONED", "UNKNOWN"] },
+        "contract_id": { "type": "string" },
+        "awardee": { "type": "string" },
+        "quantity_deployed": { "type": ["integer", "null"], "minimum": 0 },
+        "standards_basis": { "type": "string" },
+        "procurement_source_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "required": ["metric_id", "metric_name", "measured", "limit", "status", "evidence_hash"],
+      "properties": {
+        "metric_id": { "type": "string", "pattern": "^EE-(0[1-9]|1[0-9]|20)$" },
+        "metric_name": { "type": "string", "minLength": 1 },
+        "measured": { "type": "object" },
+        "limit": { "type": "object" },
+        "uncertainty": {},
+        "status": { "enum": ["pass", "marginal", "fail"] },
+        "evidence_hash": { "$ref": "#/$defs/sha256" },
+        "suspected_cause": {},
+        "confidence_pct": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+        "severity": { "enum": ["critical", "noncritical", "unclassified"] },
+        "critical": { "type": "boolean" },
+        "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000 }
+      }
+    }
+  }
+}

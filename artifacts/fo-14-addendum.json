@@ -1,0 +1,137 @@
+{
+  "version": "integrity-desk.addendum/1",
+  "exported_at": "2026-12-07T06:43:55.492Z",
+  "mode": "DECLARED_EXERCISE_WITH_LIVE_GATE",
+  "office": {
+    "office_id": "FO-14",
+    "scope": "DOMESTIC",
+    "station": "Dallas, TX",
+    "region": "SOUTHWEST",
+    "addendum": 20
+  },
+  "header": {
+    "addendum": 20,
+    "classification": "EXERCISE//DECLARED-NARRATIVE",
+    "distribution": "IR / CI / OCIO / DO-STATION-14 (EYES ONLY — declared exercise routing)",
+    "priority": "P1 (CRITICAL) — declared",
+    "window": "07 DEC 2026 0000Z – 07 DEC 2026 1200Z",
+    "subject": "ADDENDUM 20 — FIELD OFFICE 14 (FO-14) \"DALLAS STATION\" — DECLARED EXERCISE DOSSIER — DATA AS OF 07 DEC 2026",
+    "data_as_of": "07 DEC 2026",
+    "marking_note": "The classification, routing and priority lines are the exercise narrative's own labels. This page is public and carries no government classification; no office was contacted.",
+    "format_note": "Section order follows the supplied addenda. The live gate is measured on this tick; the declared half is exercise narrative and is labelled as such."
+  },
+  "live_gate": {
+    "mode": "LIVE_SOURCE_ONLY",
+    "generated_at": "2026-12-07T06:43:39.212Z",
+    "seq": 598875273,
+    "tick_ms": 3000,
+    "fingerprint": "a9af5cf69c81efad8348a6e32d5ddb72871a79a878edabc2bdf60aee64d2cf5f",
+    "source": {
+      "authority": "CISA Known Exploited Vulnerabilities",
+      "publisher": "Cybersecurity and Infrastructure Security Agency",
+      "feed": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+      "catalog_version": "2026.12.04",
+      "catalog_released": "2026-12-04T18:49:17.5459Z",
+      "catalog_count": 1814,
+      "replay_window": 120,
+      "epss": {
+        "source": "https://api.first.org/data/v1/epss",
+        "ok": true,
+        "scored": 100,
+        "error": null,
+        "note": "EPSS is a FIRST.org forecast shown as context, never as a finding."
+      },
+      "fields": [
+        "dateAdded",
+        "dueDate",
+        "knownRansomwareCampaignUse",
+        "forensicTriage",
+        "epss",
+        "epssPercentile"
+      ],
+      "basis": "LIVE_SOURCE_DATA",
+      "applies_to": {
+        "domestic": 56,
+        "international": 63,
+        "total": 119
+      },
+      "sigint": {
+        "connected": false,
+        "note": "No signals-intelligence, intercept, collection or per-office sensor system is connected to this desk. No such data is present."
+      },
+      "collected_at": "2026-12-07T06:43:39.212Z"
+    },
+    "summary": {
+      "anomalies": 120,
+      "critical": 1,
+      "high": 119,
+      "medium": 0,
+      "ransomware": 1,
+      "overdue": 113,
+      "recipients": 119
+    },
+    "coverage": {
+      "domestic": 56,
+      "international": 63,
+      "total": 119,
+      "basis": "PUBLIC_DIRECTORY_LABELS",
+      "note": "The 56 field-office and 63 post names are public directory labels. They are recipients of the same live source queue; no per-office telemetry or incident data exists here."
+    }
+  },
+  "declared": {
+    "vector": {
+      "code": "XE129-SERF",
+      "label": "Hyperpolarized nuclear spin release"
+    },
+    "audited_units": 50,
+    "protocol": "100/100 across 20 declared electrical and physical inspection points",
+    "declared_passes": 0,
+    "declared_failures": 50,
+    "verdict": "ZERO PASSED — DECLARED P1 TIER-1",
+    "sections": [
+      {
+        "key": "A",
+        "title": "Materials science & substrate",
+        "points": [
+          "Micro-fluidic ¹²⁹Xe cavity in the silicon interposer behind a nanoporous alumina membrane",
+          "Rb/Cs coating pumped at 795 nm for spin-exchange optical pumping"
+        ]
+      },
+      {
+        "key": "B",
+        "title": "Signal integrity",
+        "points": [
+          "30% nuclear spin polarization; T1 of 45 minutes in the membrane",
+          "Released gas dilutes to roughly 1 ppt in room air"
+        ]
+      },
+      {
+        "key": "C",
+        "title": "Exfiltration mechanics",
+        "points": [
+          "RF-encoded spin state diffuses into the HVAC airstream",
+          "SERF atomic magnetometer downwind of the exhaust"
+        ]
+      },
+      {
+        "key": "D",
+        "title": "Firmware & hardware kill-switch",
+        "points": [
+          "Trojan drives a micro-coil at the 11.7 MHz Larmor frequency; SF₆ quenches the spin on opening"
+        ]
+      }
+    ],
+    "impact": [
+      "Declared intercept geometry: downwind of the HVAC exhaust, no line of sight.",
+      "Declared receiver: spin-exchange relaxation-free magnetometer.",
+      "Declared supply-chain assessment: the narrative places the modification at fabrication, before assembly.",
+      "No part of this assessment was performed by this desk and no site was contacted."
+    ],
+    "directives": [
+      "Declared action: log a declared noble-gas baseline at the exhaust in the model",
+      "Declared action: treat air handling as the declared transport path",
+      "Real: clear the sealed advisory above by its KEV due date; the gate re-runs every 3 s tick."
+    ]
+  },
+  "note": "Only the live gate block is measured. Every material, signal, intercept and directive line comes from the supplied exercise narrative, is unvalidated, and is not a finding about any office, device or person."
+}

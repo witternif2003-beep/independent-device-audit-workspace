@@ -1,0 +1,532 @@
+/* ---------------------------------------------------------------- */
+/* White House anomalies tab (11) — public-record ledger, preview    */
+/* Every selector is scoped to #view-whitehouse or its own nav item.  */
+/* Base palette and gf-* primitives come from the scoped              */
+/* #view-whitehouse copy generated in scripts/build.mjs.              */
+/* ---------------------------------------------------------------- */
+
+#view-whitehouse .gf-banner { border-bottom-color: #b8963f; }
+#view-whitehouse .gf-sector-whitehouse {
+  border-color: #6b55a3;
+  background: #3c2f57;
+  color: #f1e8ff;
+}
+#view-whitehouse .heading-note { font-size: 13px; line-height: 1.75; }
+#view-whitehouse .live-monitor-note { font-size: 11.5px; line-height: 1.75; }
+
+/* Streaming status dot */
+#view-whitehouse #wh-stream { display: inline-flex; align-items: center; gap: 7px; }
+#view-whitehouse #wh-stream::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f7d4f;
+  box-shadow: 0 0 0 0 rgba(47, 125, 79, .55);
+  animation: uc-pulse 1.8s ease-out infinite;
+}
+
+/* Sub-tabs */
+#view-whitehouse .wh-tabs-wrap {
+  position: relative;
+  margin: 16px 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(38, 48, 79, .22);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .78), rgba(255, 250, 241, .48)),
+    repeating-linear-gradient(90deg, rgba(178, 34, 52, .05) 0 1px, transparent 1px 18px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 8px 22px rgba(38, 48, 79, .08);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+#view-whitehouse .wh-tabs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+#view-whitehouse .wh-tabs-head > div { display: grid; gap: 3px; }
+#view-whitehouse .wh-tabs-head strong { color: var(--gf-navy); font: 11px var(--mono); letter-spacing: .08em; }
+#view-whitehouse .wh-live-check {
+  padding: 5px 8px;
+  border: 1px solid rgba(47, 125, 79, .32);
+  background: rgba(238, 247, 241, .8);
+  color: #1f5c3a;
+  font: 9px var(--mono);
+  letter-spacing: .05em;
+}
+#view-whitehouse .wh-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+#view-whitehouse .wh-tabs button {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 11px 12px 10px;
+  border: 1px solid rgba(38, 48, 79, .16);
+  border-left: 4px solid #7d877f;
+  background: rgba(255, 255, 255, .62);
+  color: #26304f;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .85);
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+#view-whitehouse .wh-tabs button:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(38, 48, 79, .10); }
+#view-whitehouse .wh-tabs button b { font: 10.5px var(--mono); letter-spacing: .06em; }
+#view-whitehouse .wh-tabs button span { color: #4f5470; font-size: 10px; line-height: 1.4; }
+#view-whitehouse .wh-tabs button.is-active {
+  border-color: var(--gf-navy);
+  border-left-color: var(--gf-red);
+  background: rgba(255, 253, 246, .96);
+  box-shadow: inset 0 0 0 1px rgba(38, 48, 79, .25), 0 5px 14px rgba(38, 48, 79, .12);
+}
+#view-whitehouse .wh-tab-note {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px dashed rgba(38, 48, 79, .22);
+  background: rgba(255, 255, 255, .48);
+  color: #3d4562;
+  font-size: 10.5px;
+  line-height: 1.65;
+}
+
+/* Register controls */
+#view-whitehouse .gf-controls {
+  position: sticky;
+  top: 0;
+  z-index: 7;
+  padding: 10px 0 9px;
+  border-bottom: 1px solid var(--gf-line);
+  background: #fffdf8;
+}
+#view-whitehouse .gf-controls input[type="search"] { font-size: 11px; }
+#view-whitehouse .wh-index { margin-top: 12px; }
+#view-whitehouse .wh-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 8px;
+}
+#view-whitehouse .gf-index-row { padding: 11px 12px; gap: 4px 10px; background: rgba(255, 255, 255, .8); text-align: left; }
+#view-whitehouse .gf-index-row:hover { background: #fdf5f4; }
+#view-whitehouse .gf-index-row.is-selected { border-color: var(--gf-navy); background: #fffaf0; box-shadow: 0 0 0 2px rgba(38, 48, 79, .28); }
+#view-whitehouse .gir-id { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; font-size: 10px; }
+#view-whitehouse .wh-thread-tag {
+  padding: 2px 5px;
+  border: 1px solid #d8d3c4;
+  background: #f4f1ea;
+  color: #5c6079;
+  font: 8px var(--mono);
+  font-style: normal;
+  letter-spacing: .04em;
+}
+#view-whitehouse .gir-term {
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+#view-whitehouse .gir-meta { font-size: 10.5px; line-height: 1.6; white-space: normal; }
+#view-whitehouse .wh-row-status .badge { white-space: normal; line-height: 1.35; }
+#view-whitehouse .gf-coverage { font-size: 10.5px; line-height: 1.65; }
+
+/* Tables */
+#view-whitehouse .wh-indicators,
+#view-whitehouse .wh-crosswalk,
+#view-whitehouse .wh-method { margin-top: 12px; }
+#view-whitehouse .dossier-table td { vertical-align: top; overflow-wrap: anywhere; }
+#view-whitehouse .dossier-table tbody tr:nth-child(even) { background: rgba(38, 48, 79, .035); }
+#view-whitehouse .dossier-table tbody tr:hover { background: #fdf5f4; }
+#view-whitehouse .wh-indicator-table td:nth-child(1),
+#view-whitehouse .wh-crosswalk-table td:nth-child(1),
+#view-whitehouse .wh-evidence-table td:nth-child(1) { width: 42px; text-align: center; }
+#view-whitehouse .wh-indicator-table td:nth-child(2) { width: 20%; }
+#view-whitehouse .wh-crosswalk-table td:nth-child(2) { width: 24%; }
+#view-whitehouse .wh-crosswalk-table .badge { white-space: normal; line-height: 1.35; }
+
+/* Method and research plan */
+#view-whitehouse .wh-method-body {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--gf-line);
+  border-left: 4px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-whitehouse .wh-method-head h4 { margin: 4px 0; color: var(--gf-navy); font: 14px/1.4 var(--serif); }
+#view-whitehouse .wh-method-body h5 { margin: 12px 0 4px; color: var(--gf-red); font: 10px var(--mono); letter-spacing: .06em; }
+#view-whitehouse .wh-plan-list li,
+#view-whitehouse .wh-limit-list li { margin-bottom: 6px; color: #1e2a33; font-size: 12px; line-height: 1.7; }
+
+/* Dossier */
+#view-whitehouse .wh-dossier { margin-top: 6px; }
+#view-whitehouse .wh-dossier-body {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #d8d3c4;
+  border-left: 5px solid var(--gf-red);
+  background: #fffdf8;
+}
+#view-whitehouse .wh-dossier-head {
+  padding: 11px 13px;
+  border: 1px solid #1f2740;
+  background: var(--gf-navy);
+  color: #f2f3ff;
+}
+#view-whitehouse .wh-dossier-mark { color: #c3c6e6; font: 9px var(--mono); letter-spacing: .04em; line-height: 1.6; }
+#view-whitehouse .wh-dossier-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 6px;
+  background: var(--gf-red);
+  color: #fff;
+  font: 8.5px var(--mono);
+  letter-spacing: .05em;
+}
+#view-whitehouse .wh-dossier-subject {
+  margin: 6px 0 4px;
+  color: #fff;
+  font: 600 14px/1.45 var(--mono);
+  letter-spacing: .01em;
+  overflow-wrap: anywhere;
+}
+#view-whitehouse .wh-dossier-sub { color: #c3c6e6; font-size: 10px; line-height: 1.6; }
+#view-whitehouse .wh-dossier-meta {
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  background: #fff;
+}
+#view-whitehouse .wh-dossier-meta .kv-row dd { font-size: 12px; line-height: 1.65; }
+#view-whitehouse .wh-jump {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--gf-line);
+  background: rgba(255, 253, 248, .94);
+  backdrop-filter: blur(4px);
+}
+#view-whitehouse .wh-jump button {
+  padding: 4px 9px;
+  border: 1px solid #d8d3c4;
+  background: #fff;
+  color: #26304f;
+  font: 9.5px var(--mono);
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+#view-whitehouse .wh-jump button:hover,
+#view-whitehouse .wh-jump button:focus-visible { border-color: var(--gf-red); background: #fdf5f4; color: #7d1820; }
+#view-whitehouse .wh-dossier-section h4 {
+  margin: 22px 0 8px;
+  padding-left: 10px;
+  border-left: 3px solid var(--gf-red);
+  color: var(--gf-navy);
+  font-size: 13.5px;
+  line-height: 1.45;
+  scroll-margin-top: 14px;
+}
+#view-whitehouse .wh-dossier-section h5 { margin: 14px 0 5px; color: #3d4562; font: 11px var(--mono); letter-spacing: .03em; }
+#view-whitehouse .wh-dossier-body .dossier-p { color: #1e2a33; font-size: 13px; line-height: 1.8; }
+#view-whitehouse .wh-dossier-body .dossier-list li { color: #1e2a33; font-size: 12px; line-height: 1.75; }
+#view-whitehouse .wh-dossier-body .dossier-foot { color: #5c6a72; font-size: 11px; line-height: 1.7; }
+#view-whitehouse .wh-gap-list li { padding: 6px 0 6px 4px; border-bottom: 1px dashed #e5dccb; }
+#view-whitehouse .wh-pending-list li { padding: 4px 0; }
+#view-whitehouse .wh-source-table a { color: var(--gf-red); text-decoration: underline; overflow-wrap: anywhere; }
+#view-whitehouse .wh-coverage-proof { margin-top: 12px; }
+#view-whitehouse .wh-coverage-table td:nth-child(1) { width: 42px; text-align: center; }
+#view-whitehouse .wh-coverage-table td:nth-child(2) { width: 26%; }
+#view-whitehouse .wh-coverage-table td:nth-child(3) { width: 18%; }
+#view-whitehouse .wh-coverage-table .badge { white-space: normal; line-height: 1.35; }
+
+/* Share row */
+#view-whitehouse .gf-share { margin-top: 12px; }
+
+/* Live sources */
+#view-whitehouse .wh-live-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+#view-whitehouse .wh-source-card {
+  display: grid;
+  gap: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--gf-line);
+  border-top: 3px solid #2f7d4f;
+  background: #fffdf8;
+}
+#view-whitehouse .wh-source-card.is-down { border-top-color: var(--gf-red); }
+#view-whitehouse .wh-source-card header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+#view-whitehouse .wh-source-card header b { flex: 1 1 110px; color: var(--gf-navy); font: 11px var(--mono); }
+#view-whitehouse .wh-source-count { color: #6b7092; font: 9px var(--mono); }
+#view-whitehouse .wh-source-card p { margin: 0; color: #33413c; font-size: 11px; line-height: 1.55; }
+#view-whitehouse .wh-source-meta { display: flex; flex-wrap: wrap; gap: 5px 10px; color: #5c6079; font: 9px var(--mono); }
+#view-whitehouse .wh-source-meta a { color: var(--gf-red); text-decoration: underline; }
+#view-whitehouse .wh-source-list { margin: 2px 0 0; padding: 8px 0 0 16px; border-top: 1px dashed #e5dccb; font-size: 10px; line-height: 1.6; }
+#view-whitehouse .wh-source-list a { color: #26304f; text-decoration: none; }
+#view-whitehouse .wh-source-list a:hover { color: var(--gf-red); text-decoration: underline; }
+#view-whitehouse .wh-source-error { color: var(--gf-red); font-size: 10px; }
+
+#view-whitehouse button:focus-visible,
+#view-whitehouse a:focus-visible,
+#view-whitehouse input:focus-visible { outline: 2px solid var(--gf-navy); outline-offset: 2px; }
+#view-whitehouse .uc-top {
+  position: fixed;
+  right: 26px;
+  bottom: 26px;
+  z-index: 40;
+  border: 1px solid var(--gf-navy);
+  background: var(--gf-navy);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(16, 23, 25, .22);
+}
+#view-whitehouse .uc-top:hover { background: var(--gf-red); border-color: var(--gf-red); }
+
+/* Nav state for this tab only */
+[data-view="whitehouse"].is-active {
+  border-color: #2f3a5c;
+  background: linear-gradient(90deg, #26304f, #1a2138);
+  color: #fff;
+}
+[data-view="whitehouse"].is-active .nav-index { color: #ff9aa5; }
+[data-view="whitehouse"].is-active .nav-arrow { color: #ff9aa5; }
+
+@media (max-width: 900px) {
+  #view-whitehouse .wh-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-whitehouse .wh-coverage-proof .dossier-table td:nth-child(2) { width: 26%; }
+  #view-whitehouse .wh-rows { grid-template-columns: minmax(0, 1fr); }
+  #view-whitehouse .wh-jump { position: static; }
+}
+@media (max-width: 680px) {
+  #view-whitehouse .gf-controls { position: static; }
+  #view-whitehouse .wh-coverage-proof .dossier-table td { display: block; width: auto !important; text-align: left !important; }
+  #view-whitehouse .wh-tabs-wrap { padding: 10px; }
+  #view-whitehouse .wh-tabs { grid-template-columns: minmax(0, 1fr); }
+  #view-whitehouse .uc-top { right: 14px; bottom: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view-whitehouse #wh-stream::before { animation: none; }
+  #view-whitehouse .wh-tabs button { transition: none; }
+  #view-whitehouse .wh-tabs button:hover { transform: none; }
+}
+
+/* Bold labels everywhere in this tab (kept last so shorthand font rules do not reset it) */
+#view-whitehouse .badge { font-weight: 800 !important; letter-spacing: .05em; }
+#view-whitehouse .mono-label,
+#view-whitehouse .eyebrow,
+#view-whitehouse .marking-strip,
+#view-whitehouse .marking-word,
+#view-whitehouse .gf-ops-header,
+#view-whitehouse .gf-banner-note,
+#view-whitehouse .wh-dossier-mark,
+#view-whitehouse .wh-dossier-tag,
+#view-whitehouse .wh-thread-tag,
+#view-whitehouse .wh-dossier-subject,
+#view-whitehouse .wh-tabs button b,
+#view-whitehouse .wh-tab-note b,
+#view-whitehouse .gir-id,
+#view-whitehouse .gir-meta b,
+#view-whitehouse .gir-term,
+#view-whitehouse .wh-source-card header b,
+#view-whitehouse .wh-source-count,
+#view-whitehouse .dossier-table th,
+#view-whitehouse .dossier-table td b,
+#view-whitehouse .kv-row dt,
+#view-whitehouse .wh-dossier-section h4,
+#view-whitehouse .wh-dossier-section h5,
+#view-whitehouse .dossier-foot b,
+#view-whitehouse .wh-method-head h4 {
+  font-weight: 800 !important;
+}
+#view-whitehouse .wh-dossier-sub,
+#view-whitehouse .wh-row-status .badge { font-weight: 700 !important; }
+
+/* v5 institutional status banner */
+#view-whitehouse .wh-v5-status {
+  margin: 12px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(38, 48, 79, .28);
+  border-left: 5px solid var(--gf-navy);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .94), rgba(247, 243, 233, .82));
+  box-shadow: 0 6px 18px rgba(38, 48, 79, .08);
+}
+#view-whitehouse .wh-v5-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#view-whitehouse .wh-v5-code { margin-right: 4px; color: var(--gf-navy); font: 800 11px var(--mono); letter-spacing: .08em; }
+#view-whitehouse .wh-v5-chip {
+  padding: 3px 7px;
+  border: 1px solid rgba(38, 48, 79, .26);
+  background: #fff;
+  color: #26304f;
+  font: 800 9px var(--mono);
+  letter-spacing: .05em;
+}
+#view-whitehouse .wh-v5-chip.is-block { border-color: rgba(178, 34, 52, .42); background: #fff0f1; color: #8e1b26; }
+#view-whitehouse .wh-v5-status-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px dashed #d8d3c4;
+  color: #3d4562;
+  font: 9.5px var(--mono);
+  line-height: 1.6;
+}
+#view-whitehouse .wh-v5-status-meta b { color: var(--gf-navy); font-weight: 800 !important; }
+#view-whitehouse .wh-v5-status-note { margin: 7px 0 0; color: #3d4562; font-size: 10.5px; line-height: 1.65; }
+
+/* v5 control plane */
+#view-whitehouse .wh-v5-controls { margin-top: 12px; }
+#view-whitehouse .wh-v5-controls-body { display: grid; gap: 8px; }
+#view-whitehouse .wh-v5-controls-body h5 {
+  margin: 18px 0 4px;
+  padding-left: 8px;
+  border-left: 3px solid var(--gf-red);
+  color: var(--gf-navy);
+  font: 800 11px var(--mono);
+  letter-spacing: .04em;
+}
+#view-whitehouse .wh-v5-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+#view-whitehouse .wh-v5-summary article {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  border-top: 3px solid var(--gf-navy);
+  background: #fffdf8;
+}
+#view-whitehouse .wh-v5-summary strong { color: var(--gf-navy); font: 800 20px/1.2 var(--mono); }
+#view-whitehouse .wh-v5-summary p { margin: 0; color: #3d4562; font-size: 10.5px; line-height: 1.55; }
+#view-whitehouse .wh-v5-table td { vertical-align: top; overflow-wrap: anywhere; font-size: 11px; line-height: 1.65; }
+#view-whitehouse .wh-v5-table td:nth-child(1) { width: 15%; }
+#view-whitehouse .wh-v5-table td:nth-child(2) { width: 19%; }
+#view-whitehouse .wh-v5-table .badge { white-space: normal; line-height: 1.35; }
+#view-whitehouse .wh-v5-registry-table td { font-size: 9.5px; line-height: 1.55; }
+#view-whitehouse .wh-v5-registry-table td:nth-child(1) { width: 15%; }
+#view-whitehouse .wh-v5-registry-table td:nth-child(2) { width: 13%; }
+#view-whitehouse .wh-v5-registry-table td:nth-child(3) { width: 17%; }
+#view-whitehouse .wh-v5-record-banner {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px solid var(--gf-line);
+  border-left: 4px solid #2f7d4f;
+  background: #f6fbf7;
+  color: #26304f;
+  font-size: 11px;
+  line-height: 1.65;
+}
+#view-whitehouse .wh-v5-record-banner.is-blocked { border-left-color: var(--gf-red); background: #fff3f4; }
+#view-whitehouse .wh-row-derived { margin-top: 2px; }
+#view-whitehouse .wh-pdb-shell {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid #1f2740;
+  background: #f4f2e9;
+  color: #1b2238;
+  font: 10.5px/1.7 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#view-whitehouse .wh-quote-note { display: inline-block; margin-top: 4px; color: #5c6079; font-size: 10px; line-height: 1.5; }
+#view-whitehouse .wh-quote-table td:nth-child(3) { width: 29%; }
+
+@media (max-width: 900px) {
+  #view-whitehouse .wh-v5-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  #view-whitehouse .wh-v5-summary { grid-template-columns: minmax(0, 1fr); }
+  #view-whitehouse .wh-v5-table td { display: block; width: auto !important; }
+}
+
+/* v6 espionage lens */
+#view-whitehouse .gf-controls select {
+  min-height: 32px;
+  max-width: 230px;
+  padding: 5px 8px;
+  border: 1px solid #d8d3c4;
+  background: #fffdf8;
+  color: #26304f;
+  font: 10px var(--mono);
+}
+#view-whitehouse .wh-row-lens { padding-top: 1px; }
+#view-whitehouse .wh-lens-summary article { border-top-color: var(--gf-red); }
+#view-whitehouse .wh-peat-table td { font-size: 10.5px; }
+#view-whitehouse .wh-peat-table td:nth-child(1) { width: 6%; }
+#view-whitehouse .wh-peat-table td:nth-child(2) { width: 18%; }
+#view-whitehouse .wh-peat-table td:nth-child(3) { width: 9%; }
+#view-whitehouse .wh-peat-table td:nth-child(4) { width: 22%; }
+#view-whitehouse .wh-peat-table td:nth-child(6) { width: 14%; }
+#view-whitehouse .wh-v5-record-banner.is-pass { border-left-color: #2f7d4f; }
+#view-whitehouse .wh-dossier-section .wh-v5-record-banner .badge { margin-right: 4px; }
+#view-whitehouse .wh-lens-summary strong { font-size: 16px; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  #view-whitehouse .gf-controls select { max-width: 100%; width: 100%; }
+}
+
+/* Readability ceiling: larger type, clearer spacing, stronger contrast */
+#view-whitehouse .live-monitor-note { font-size: 12.5px; line-height: 1.8; }
+#view-whitehouse .wh-v5-status-meta { font-size: 10.5px; line-height: 1.7; }
+#view-whitehouse .wh-v5-status-note { font-size: 11.5px; line-height: 1.8; }
+#view-whitehouse .wh-tabs button { padding: 13px 14px 12px; }
+#view-whitehouse .wh-tabs button b { font-size: 11.5px; }
+#view-whitehouse .wh-tabs button span { font-size: 11px; line-height: 1.5; }
+#view-whitehouse .wh-tab-note { font-size: 11.5px; line-height: 1.75; }
+#view-whitehouse .gf-index-row { padding: 14px; gap: 6px 10px; }
+#view-whitehouse .gir-term { font-size: 13.5px; line-height: 1.6; }
+#view-whitehouse .gir-meta { font-size: 11.5px; line-height: 1.65; }
+#view-whitehouse .wh-dossier-body .dossier-p { font-size: 14px; line-height: 1.85; }
+#view-whitehouse .wh-dossier-body .dossier-list li { font-size: 13px; line-height: 1.8; }
+#view-whitehouse .wh-dossier-body .dossier-foot { font-size: 12px; line-height: 1.75; }
+#view-whitehouse .wh-dossier-section h4 { font-size: 15px; line-height: 1.5; }
+#view-whitehouse .wh-dossier-section h5 { font-size: 12px; line-height: 1.6; }
+#view-whitehouse .wh-v5-table td { font-size: 12px; line-height: 1.7; }
+#view-whitehouse .wh-v5-registry-table td { font-size: 10.5px; line-height: 1.65; }
+#view-whitehouse .wh-v5-controls-body h5 { font-size: 12.5px; line-height: 1.6; }
+#view-whitehouse .wh-pdb-shell { font-size: 11.5px; line-height: 1.85; }
+#view-whitehouse .dossier-table th { font-size: 10.5px; line-height: 1.5; }
+#view-whitehouse .badge { line-height: 1.45; }
+#view-whitehouse .wh-v5-summary p { font-size: 11.5px; line-height: 1.65; }
+#view-whitehouse .wh-method-body h5 { font-size: 11.5px; }
+#view-whitehouse .wh-plan-list li,
+#view-whitehouse .wh-limit-list li { font-size: 13px; line-height: 1.8; }
+
+/* Mobile readability and containment */
+#view-whitehouse .wh-dossier-body { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+#view-whitehouse .wh-dossier-body > *,
+#view-whitehouse .wh-dossier-head > *,
+#view-whitehouse .wh-dossier-meta > *,
+#view-whitehouse .kv-grid,
+#view-whitehouse .kv-row,
+#view-whitehouse .kv-row > * { min-width: 0; max-width: 100%; }
+#view-whitehouse .wh-dossier-head,
+#view-whitehouse .wh-dossier-meta,
+#view-whitehouse .wh-dossier-section { overflow-wrap: anywhere; }
+#view-whitehouse .wh-dossier-section table { max-width: 100%; }
+@media (max-width: 680px) {
+  #view-whitehouse .wh-rows { grid-template-columns: minmax(0, 1fr); }
+  #view-whitehouse .wh-dossier-body { padding: 10px; }
+  #view-whitehouse .wh-dossier-head { padding: 10px; }
+  #view-whitehouse .wh-dossier-meta .kv-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  #view-whitehouse .wh-dossier-section table { width: 100%; table-layout: fixed; }
+  #view-whitehouse .wh-dossier-section th,
+  #view-whitehouse .wh-dossier-section td { padding: 6px 5px; }
+  #view-whitehouse .gf-banner-note { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+}

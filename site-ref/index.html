@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101719">
+    <meta name="description" content="Offline-first hardware audit workspace for authorized evidence imports.">
+    <title>Integrity Desk | Independent Audit Workspace</title>
+    <script type="module" crossorigin src="/assets/index-CNIAHx3y.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/styles-BJJ2SKvg.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#overview" data-view="overview" aria-label="Integrity Desk overview">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>INTEGRITY</strong><small>DEVICE AUDIT DESK</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE <span>LOCAL / 01</span></div>
+        <nav class="primary-nav">
+          <button class="nav-item is-active" type="button" data-view="overview">
+            <span class="nav-index">01</span><span>Overview</span><span class="nav-arrow">&gt;</span>
+          </button>
+          <button class="nav-item" type="button" data-view="devices">
+            <span class="nav-index">02</span><span>Device register</span><span class="nav-count" id="nav-device-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="coverage">
+            <span class="nav-index">03</span><span>Office coverage</span><span class="nav-count">56</span>
+          </button>
+          <button class="nav-item" type="button" data-view="deployment">
+            <span class="nav-index">04</span><span>Deployment register</span><span class="nav-count" id="nav-deployed-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="evidence">
+            <span class="nav-index">05</span><span>Evidence & method</span><span class="nav-arrow">&gt;</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="local-status-card">
+          <div class="status-line"><span class="status-lamp"></span><span>COLLECTION MODE</span></div>
+          <strong>Offline imports only</strong>
+          <p>No agents or external telemetry. The live badge reflects authorized imports only.</p>
+        </div>
+        <div class="sidebar-footer">
+          <span class="footer-seal">ID</span>
+          <span><strong>Independent template</strong><small>No agency affiliation</small></span>
+          <span class="footer-version">v1.0</span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="crumbs"><span>LOCAL AUDIT WORKSPACE</span><i>/</i><strong id="view-crumb">OVERVIEW</strong></div>
+          <div class="topbar-actions">
+            <div class="realtime-pill" id="stream-pill"><span class="stream-dot"></span><span id="stream-label">IMPORT STREAM CONNECTING</span></div>
+            <div class="integrity-pill" id="integrity-pill"><span class="integrity-dot"></span><span id="integrity-label">CHAIN UNINITIALIZED</span></div>
+            <button class="button button-primary button-small" type="button" data-view="import">Import evidence <span aria-hidden="true">&gt;</span></button>
+          </div>
+        </header>
+
+        <div class="readonly-banner" id="read-only-banner" hidden><strong>READ-ONLY VERCEL PREVIEW</strong><span>This deployment serves only the empty audit scaffold. Imports and device-level data are disabled; use the protected local workspace for authorized imports.</span></div>
+
+        <section class="page-view is-visible" id="view-overview" aria-labelledby="overview-title">
+          <div class="page-heading heading-grid">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> AUDIT MONITOR / 01</div>
+              <h1 id="overview-title">Evidence before<br><em>conclusion.</em></h1>
+              <p class="heading-note">A local, read-only view of authorized P1 / Tier-1 hardware audit exports. No live collection is performed.</p>
+            </div>
+            <div class="heading-side-note">
+              <span class="mono-label">CURRENT SCOPE</span>
+              <strong>P1_TIER_1</strong>
+              <span>10-point battery | designed score 100</span>
+              <button class="text-action" type="button" data-view="import">Add an authorized export <b aria-hidden="true">&gt;</b></button>
+            </div>
+          </div>
+
+          <div class="notice-banner">
+            <span class="notice-icon" aria-hidden="true">i</span>
+              <div><strong>No audit records loaded</strong><p>Office cards remain NO DATA until a validated CSV or JSON export is imported. Live updates reflect local import commits only; this workspace does not scan or infer asset findings.</p></div>
+            <span class="notice-tag">EVIDENCE REQUIRED</span>
+          </div>
+
+          <div class="metric-grid" aria-label="Audit summary">
+            <article class="metric-card metric-card-main">
+              <div class="metric-card-top"><span>DEVICES IN SCOPE</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="stat-devices">0</div>
+              <div class="metric-caption">Distinct latest audit snapshots</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>BELOW 100 / REVIEW</span><span class="metric-glyph amber">02</span></div>
+              <div class="metric-value" id="stat-review">0</div>
+              <div class="metric-caption">Requires documented follow-up</div>
+              <div class="metric-underline amber-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>DERIVED FAIL</span><span class="metric-glyph red">03</span></div>
+              <div class="metric-value" id="stat-fail">0</div>
+              <div class="metric-caption">Rule-based status, not a compromise finding</div>
+              <div class="metric-underline red-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>EXPLICITLY DEPLOYED</span><span class="metric-glyph">04</span></div>
+              <div class="metric-value" id="stat-deployed">0</div>
+              <div class="metric-caption">Only rows marked DEPLOYED in the export</div>
+              <div class="metric-underline"></div>
+            </article>
+          </div>
+
+          <div class="content-grid overview-grid">
+            <section class="panel status-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">01 / STATUS PROFILE</div><h2>Audit disposition</h2></div>
+                <span class="panel-period">LATEST SNAPSHOT</span>
+              </div>
+              <div id="status-profile" class="status-profile"></div>
+              <div class="panel-footnote">Status is recalculated from the imported score, secure-boot state, TEE age, and metric evidence.</div>
+            </section>
+            <section class="panel coverage-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">02 / COVERAGE</div><h2>Office register</h2></div>
+                <button class="icon-action" type="button" data-view="coverage" aria-label="Open office coverage">&gt;</button>
+              </div>
+              <div class="coverage-summary"><strong id="coverage-count">0</strong><span>of 56 user-supplied labels with imported records</span></div>
+              <div class="mini-office-list" id="mini-office-list"></div>
+              <button class="panel-link" type="button" data-view="coverage">Browse all coverage labels <span>&gt;</span></button>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">03 / PROVENANCE</div><h2>Latest import activity</h2></div>
+              <button class="panel-link compact-link" type="button" data-view="evidence">Open evidence ledger <span>&gt;</span></button>
+            </div>
+            <div id="recent-import" class="empty-ledger">
+              <span class="empty-ledger-mark">--</span>
+              <div><strong>Awaiting first evidence package</strong><p>Imported file digest, authorization reference, and chain seal will appear here.</p></div>
+            </div>
+          </section>
+
+          <section class="panel live-monitor-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">04 / LIVE IMPORT MONITOR</div><h2>Validated anomaly updates</h2></div>
+              <span class="panel-period">LOCAL EVENT STREAM</span>
+            </div>
+            <p class="live-monitor-note">Updates are emitted only after a local CSV/JSON batch passes authorization attestation and validation. This does not monitor devices, networks, facilities, or external feeds.</p>
+            <div id="live-event-list" class="live-event-list"><div class="chain-empty">Waiting for a validated authorized import. No monitoring is active.</div></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>NOT AN OFFICIAL GOVERNMENT SYSTEM</strong><span>Office labels are user-supplied scaffolding. No FBI, NSA, or other agency affiliation or data connection is represented.</span></div>
+        </section>
+
+        <section class="page-view" id="view-import" aria-labelledby="import-title" hidden>
+          <div class="page-heading narrow-heading">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> EVIDENCE INGEST / 00</div>
+            <h1 id="import-title">Bring the source.<br><em>Keep the chain.</em></h1>
+            <p class="heading-note">Import a written-authorized P1 / Tier-1 export. The engine validates structure and hashes the uploaded file and normalized records. It does not verify who issued the authorization or whether source measurements are true.</p>
+          </div>
+
+          <div class="ingest-layout">
+            <form class="panel import-form" id="import-form">
+              <div class="form-section-label"><span>01</span> SOURCE FILE</div>
+              <label class="file-drop" for="audit-file" id="file-drop">
+                <input id="audit-file" name="file" type="file" accept=".csv,.json,text/csv,application/json" required>
+                <span class="file-icon" aria-hidden="true">+</span>
+                <strong id="file-name">Choose a CSV or JSON export</strong>
+                <small id="file-meta">Up to 12 MiB | JSON may include an approved standards_profile</small>
+                <span class="file-choose">Browse files</span>
+              </label>
+
+              <div class="form-section-label section-spaced"><span>02</span> AUTHORIZED SCOPE</div>
+              <div class="form-field">
+                <label for="authorization-id">Authorization reference <span>REQUIRED</span></label>
+                <input id="authorization-id" name="authorization_id" type="text" maxlength="160" autocomplete="off" placeholder="Written authorization / ticket ID" required>
+                <small>This is recorded as a self-attested reference; it is not independently checked.</small>
+              </div>
+              <div class="form-field">
+                <label for="scope-note">Scope note <span>REQUIRED</span></label>
+                <textarea id="scope-note" name="scope_note" maxlength="500" rows="3" placeholder="Asset owner, permitted sites, and audit purpose" required></textarea>
+              </div>
+
+              <label class="authorization-check">
+                <input id="authorized-confirmation" type="checkbox" required>
+                <span class="custom-check" aria-hidden="true"></span>
+                <span>I confirm I am authorized to process this export for the scope stated above.</span>
+              </label>
+
+              <div class="form-warning"><strong>Local prototype limitation</strong><span>Authorization is self-attested, not authenticated. Do not upload classified, controlled, or personally identifying data to an unapproved environment.</span></div>
+              <button class="button button-primary submit-button" type="submit" id="import-submit">Validate &amp; import <span aria-hidden="true">&gt;</span></button>
+              <div class="form-result" id="import-result" role="status" aria-live="polite" hidden></div>
+            </form>
+
+            <aside class="ingest-aside">
+              <section class="panel requirements-panel">
+                <div class="eyebrow">VALIDATION CONTRACT</div>
+                <h2>Strict by design.</h2>
+                <ul class="contract-list">
+                  <li><span>01</span><div><strong>Complete schema</strong><small>All 22 required fields must be present.</small></div></li>
+                  <li><span>02</span><div><strong>Declared population</strong><small>P1_TIER_1 | exact battery name | designed score 100.</small></div></li>
+                  <li><span>03</span><div><strong>20 evidence metrics</strong><small>Ordered EE-01 through EE-20, each with a full SHA-256 field.</small></div></li>
+                  <li><span>04</span><div><strong>Protocol profile (optional)</strong><small>A JSON standards_profile can define exact revisions, measured-value ranges, severity, and weights for one hardware class.</small></div></li>
+                  <li><span>05</span><div><strong>Atomic import</strong><small>Any invalid in-scope row rejects the whole file.</small></div></li>
+                </ul>
+                <button class="panel-link" type="button" data-view="evidence">Review the schema &amp; status rules <span>&gt;</span></button>
+                <a class="panel-link schema-download" href="/schema.json" download>Download JSON Schema <span>v</span></a>
+                <a class="panel-link schema-download" href="/standards-profile.schema.json" download>Download standards-profile schema <span>v</span></a>
+              </section>
+              <section class="hash-note">
+                <span class="hash-note-icon">#</span>
+                <div><strong>Hashing is not notarization.</strong><p>A digest can reveal later changes to the stored package. It does not prove device identity, measurement accuracy, source authorship, authorization, or trusted time.</p></div>
+              </section>
+            </aside>
+          </div>
+        </section>
+
+        <section class="page-view" id="view-devices" aria-labelledby="devices-title" hidden>
+          <div class="page-heading register-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> P1 / TIER-1 REGISTER</div>
+              <h1 id="devices-title">Review the<br><em>exceptions.</em></h1>
+              <p class="heading-note">Latest snapshot per office, asset, and device. Sorted by source-reported compromise confidence; this is not a validated probability.</p>
+            </div>
+            <div class="heading-export">
+              <span class="mono-label">OUTPUT</span>
+              <button class="button button-outline" id="export-devices" type="button">Export not-100 JSON <span>v</span></button>
+              <button class="button button-outline" id="export-devices-csv" type="button">Export not-100 CSV <span>v</span></button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <label class="search-box"><span aria-hidden="true"></span><input id="device-search" type="search" placeholder="Search office, device, model, firmware..." aria-label="Search device register"></label>
+            <label class="select-wrap"><span>STATUS</span><select id="device-status-filter"><option value="review">Needs review</option><option value="all">All statuses</option><option value="FAIL">Fail</option><option value="DEGRADED">Degraded</option><option value="PASS_100">Pass 100</option></select></label>
+            <span class="result-count" id="device-result-count">0 RECORDS</span>
+          </div>
+
+          <div class="table-shell panel">
+            <div class="table-scroll">
+              <table class="device-table">
+                <thead><tr><th>OFFICE / DEVICE</th><th>HARDWARE CLASS</th><th>OPERATION</th><th>SOURCE CLAIM</th><th>WEIGHTED INDEX</th><th>DERIVED STATUS</th><th></th></tr></thead>
+                <tbody id="device-table-body"></tbody>
+              </table>
+            </div>
+            <div class="table-empty" id="device-table-empty"><span class="empty-symbol">--</span><strong>No device records</strong><p>Import an authorized audit export to populate the register. No sample findings are included.</p><button class="text-action" type="button" data-view="import">Open import form <b>&gt;</b></button></div>
+          </div>
+          <p class="table-disclaimer">"Source claim" reproduces the imported compromised_confidence value. The weighted index uses metric statuses and optional positive source weights; it is not a calibrated compromise probability.</p>
+        </section>
+
+        <section class="page-view" id="view-coverage" aria-labelledby="coverage-title" hidden>
+          <div class="page-heading register-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> COVERAGE REGISTER / USER-SUPPLIED</div>
+              <h1 id="coverage-title">A map of<br><em>what's known.</em></h1>
+              <p class="heading-note">The latest supplied list has 56 names, includes San Juan, and excludes Washington, D.C. as headquarters. It is a scaffold only, not an independently verified directory. Every location begins as NO DATA. Confidence bands use source-reported values.</p>
+            </div>
+            <div class="heading-export">
+              <span class="mono-label">OFFICE SUMMARY</span>
+              <button class="button button-outline" id="export-offices" type="button">Export office JSON <span>v</span></button>
+            </div>
+          </div>
+
+          <div class="coverage-toolbar">
+            <label class="search-box"><span aria-hidden="true"></span><input id="office-search" type="search" placeholder="Filter by office or state..." aria-label="Search office coverage"></label>
+            <div class="coverage-key"><span class="key-dot key-data"></span> HAS DATA <span class="key-dot key-none"></span> NO DATA</div>
+            <span class="result-count" id="office-result-count">56 LABELS</span>
+          </div>
+          <div class="office-grid" id="office-grid"></div>
+          <div class="coverage-footnote"><span class="footnote-mark">!</span><p><strong>Geographic labels are not proof of asset ownership.</strong> Imported rows are grouped by their office field. Unmatched office names appear separately in the report.</p></div>
+        </section>
+
+        <section class="page-view" id="view-deployment" aria-labelledby="deployment-title" hidden>
+          <div class="page-heading register-heading">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> AUTHORIZED EXPORT / DEPLOYMENT VIEW</div>
+              <h1 id="deployment-title">Deployed means<br><em>declared deployed.</em></h1>
+              <p class="heading-note">This view contains only imported records explicitly marked DEPLOYED. Procurement references are source-reported context, not proof of delivery, current possession, or P1/Tier-1 status.</p>
+            </div>
+            <div class="heading-export">
+              <span class="mono-label">OUTPUT</span>
+              <button class="button button-outline" id="export-deployments" type="button">Export deployed records <span>v</span></button>
+              <button class="button button-outline" id="export-deployed-not-100" type="button">Export deployed exceptions <span>v</span></button>
+              <button class="button button-outline" id="export-deployment-coverage" type="button">Export office/class summary <span>v</span></button>
+            </div>
+          </div>
+
+          <div class="metric-grid deployment-stats" aria-label="Deployment summary">
+            <article class="metric-card metric-card-main"><div class="metric-card-top"><span>DECLARED DEPLOYED</span><span class="metric-glyph">01</span></div><div class="metric-value" id="deployment-count">0</div><div class="metric-caption">Authorized-export records only</div><div class="metric-underline"></div></article>
+            <article class="metric-card"><div class="metric-card-top"><span>OFFICES WITH DEPLOYMENTS</span><span class="metric-glyph">02</span></div><div class="metric-value" id="deployment-office-count">0</div><div class="metric-caption">From the supplied 56-label scaffold</div><div class="metric-underline"></div></article>
+            <article class="metric-card"><div class="metric-card-top"><span>DEPLOYMENT UNKNOWN</span><span class="metric-glyph amber">03</span></div><div class="metric-value" id="deployment-unknown-count">0</div><div class="metric-caption">No deployment status in source export</div><div class="metric-underline amber-line"></div></article>
+            <article class="metric-card"><div class="metric-card-top"><span>PROVENANCE GAPS</span><span class="metric-glyph red">04</span></div><div class="metric-value" id="deployment-provenance-gaps">0</div><div class="metric-caption">Missing contract, awardee, or standards basis</div><div class="metric-underline red-line"></div></article>
+          </div>
+
+          <div class="deployment-notice"><strong>NO PUBLIC-SOURCE SEED DATA</strong><span>Procurement announcements and vendor case studies do not establish a current deployed fleet. No FBI device models, quantities, contract mappings, or room-level locations are preloaded.</span></div>
+          <div class="coverage-toolbar deployment-toolbar">
+            <label class="search-box"><span aria-hidden="true"></span><input id="deployment-search" type="search" placeholder="Search office, class, model, contract..." aria-label="Search deployed asset register"></label>
+            <label class="select-wrap"><span>VIEW</span><select id="deployment-filter"><option value="all">All deployed</option><option value="review">Not-100 only</option></select></label>
+            <span class="result-count" id="deployment-result-count">0 DEPLOYED RECORDS</span>
+          </div>
+          <div class="table-shell panel">
+            <div class="table-scroll">
+              <table class="device-table">
+                <thead><tr><th>OFFICE / SITE / DEVICE</th><th>CLASS / MODEL</th><th>PROCUREMENT REFERENCE</th><th>OPERATION</th><th>SOURCE CLAIM</th><th>STATUS</th></tr></thead>
+                <tbody id="deployment-table-body"></tbody>
+              </table>
+            </div>
+            <div class="table-empty" id="deployment-table-empty"><span class="empty-symbol">--</span><strong>No deployed records</strong><p>Import an authorized audit export with deployment_status set to DEPLOYED. No acquisition claims are treated as deployment evidence.</p><button class="text-action" type="button" data-view="import">Open import form <b>&gt;</b></button></div>
+          </div>
+          <section class="panel deployment-coverage-panel">
+            <div class="panel-heading"><div><div class="eyebrow">OFFICE x HARDWARE CLASS</div><h2>Deployment coverage</h2></div><span class="panel-period">AUTHORIZED EXPORT ONLY</span></div>
+            <div class="table-scroll">
+              <table class="device-table"><thead><tr><th>OFFICE / STATE</th><th>HARDWARE CLASS</th><th>DEPLOYED</th><th>NOT-100</th><th>80+ SOURCE CLAIMS</th><th>SECURE-BOOT FAIL</th><th>MIN SCORE</th><th>MODELS</th></tr></thead><tbody id="deployment-coverage-body"></tbody></table>
+            </div>
+            <div class="table-empty compact-empty" id="deployment-coverage-empty"><strong>No office/class deployment groups</strong><p>Groups appear only for imported records explicitly marked DEPLOYED.</p></div>
+          </section>
+          <p class="table-disclaimer">Room-level location fields are intentionally excluded from this dashboard. Procurement links and standards basis are displayed as imported claims and are not independently verified.</p>
+        </section>
+
+        <section class="page-view" id="view-evidence" aria-labelledby="evidence-title" hidden>
+          <div class="page-heading narrow-heading">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> CHAIN OF CUSTODY / METHOD</div>
+            <h1 id="evidence-title">Show the work.<br><em>State the limits.</em></h1>
+            <p class="heading-note">Each import records a source-file digest and appends a hash-linked event. This is tamper-evident within this local store, not a trusted timestamp, digital signature, or third-party notarization.</p>
+          </div>
+
+          <section class="panel chain-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">01 / LOCAL HASH CHAIN</div><h2>Import ledger</h2></div>
+              <div class="heading-export inline-export">
+                <a class="button button-outline button-small" href="/research-plan.html">Source research plan <span>&gt;</span></a>
+                <button class="button button-outline button-small" id="export-report" type="button">Export full evidence report <span>v</span></button>
+              </div>
+            </div>
+            <div class="chain-headline"><span class="chain-head-dot" id="chain-dot"></span><strong id="chain-state">No chain to verify</strong><span class="chain-head-detail" id="chain-detail">First validated import will create the genesis link.</span></div>
+            <div class="chain-list" id="chain-list"></div>
+          </section>
+
+          <div class="method-grid">
+            <section class="panel method-panel">
+              <div class="eyebrow">02 / BATTERY DEFINITION</div>
+              <h2>10-point S-tier battery</h2>
+              <p>Framework labels below are supplied requirements. Limits must come from the applicable device OEM documentation or named standards; this app does not embed universal electrical ceilings.</p>
+              <ol class="numbered-list" id="battery-list"></ol>
+            </section>
+            <section class="panel method-panel">
+              <div class="eyebrow">03 / FORENSIC METRICS</div>
+              <h2>20 EE evidence points</h2>
+              <p>Each accepted record includes a measured value, limit/source, uncertainty, status, evidence-hash field, suspected cause, and confidence field per metric.</p>
+              <ol class="metric-catalog" id="metric-catalog"></ol>
+            </section>
+          </div>
+
+          <section class="panel rules-panel hardware-map-panel">
+            <div class="eyebrow">04 / HARDWARE-CLASS CONTROL MAPPING</div>
+            <h2>Test emphasis, not an asset claim</h2>
+            <p>These are generic control profiles derived from the request. They do not confirm that any named model is currently deployed or qualifies as P1/Tier-1.</p>
+            <div class="table-scroll"><table class="mapping-table"><thead><tr><th>CLASS PROFILE</th><th>BATTERY POINTS</th><th>EE METRICS</th><th>CONTROL FOCUS</th></tr></thead><tbody id="vulnerability-mapping-body"></tbody></table></div>
+            <div class="class-profile-grid">
+              <article><strong>Mobile forensics</strong><span>EE-07, EE-08, EE-10, EE-20 | evidence integrity, I/O, attestation</span></article>
+              <article><strong>Tactical communications</strong><span>EE-01, EE-03, EE-06, EE-14, EE-20 | rail, timing, EMI, secure boot</span></article>
+              <article><strong>IT / field compute</strong><span>EE-01, EE-02, EE-04, EE-08, EE-12, EE-17 | power, storage, thermal</span></article>
+              <article><strong>Biometric / body-worn sensors</strong><span>EE-07, EE-10, EE-11, EE-18, EE-19 | capture path and calibration</span></article>
+            </div>
+          </section>
+
+          <section class="imu-note"><span class="footnote-mark">!</span><p><strong>Metric 19 data handling.</strong> IMU-class records should carry X/Y/Z/R, theta/phi, offset/gain, Allan deviation, timestamped transients, and a hash for each evidence artifact. Narrative sensor values without the source artifact and an authorized export are not imported or treated as findings.</p></section>
+
+          <section class="panel rules-panel">
+            <div class="eyebrow">04 / DERIVED STATUS &amp; SCORING</div>
+            <div class="rules-grid">
+              <div><span class="rule-code rule-pass">PASS_100</span><p>Source operation score is 100, secure boot is VALID, TEE age is within the configured threshold, and all 20 imported metric statuses are pass.</p></div>
+              <div><span class="rule-code rule-degraded">DEGRADED</span><p>Not all PASS_100 conditions are met, but there is no secure-boot, TEE, or explicitly critical failure.</p></div>
+              <div><span class="rule-code rule-fail">FAIL</span><p>Secure boot is not VALID, TEE age exceeds the threshold, TEE state is invalid/mismatched, or a critical metric / configured critical-fail count is present.</p></div>
+            </div>
+            <div class="formula-box"><code>C = 100 x sum(w_i x a_i) / sum(w_i)</code><span>pass = 0 | marginal = 0.5 | fail = 1 | default weight = 1</span></div>
+            <div class="confidence-bands"><span>&lt;5 LOW</span><span>5 to &lt;40 DEGRADED</span><span>40 to 80 SUSPECT</span><span>&gt;80 CORROBORATION REQUIRED</span></div>
+            <div class="method-caveat"><strong>Battery score limitation.</strong> The base export contains one summarized operation_score, not ten separate battery observations. The app checks that source score and the 20 metric objects but does not independently reconstruct the ten-point score from raw hardware readings.</div>
+            <div class="method-caveat"><strong>Not an industry or intelligence standard.</strong> The weighted score is a screening index, not a calibrated probability. The imported compromised_confidence remains a source-reported claim. A score above 80 never auto-labels a device compromised; corroborating evidence is required. Hash syntax is checked; evidence bytes are not supplied or independently re-hashed.</div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>PRODUCTION READINESS</strong><span>This prototype has no user authentication, role-based access, trusted time source, external notarization, or durable managed database. Do not treat it as a certified evidence system.</span></div>
+        </section>
+
+        <footer class="page-footer"><span>INTEGRITY DESK <i>|</i> LOCAL AUDIT TEMPLATE</span><span id="footer-time">NO LIVE FEED</span></footer>
+      </main>
+    </div>
+
+    <dialog class="detail-dialog" id="device-dialog" aria-labelledby="detail-title">
+      <div class="dialog-header"><div><div class="eyebrow">DEVICE AUDIT DETAIL</div><h2 id="detail-title">Device record</h2></div><button class="dialog-close" type="button" id="dialog-close" aria-label="Close device detail">x</button></div>
+      <div id="detail-content" class="detail-content"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

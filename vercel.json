@@ -1,5 +1,8 @@
 {
   "version": 2,
+  "git": {
+    "deploymentEnabled": false
+  },
   "outputDirectory": "dist",
   "functions": {
     "api/feed.js": {

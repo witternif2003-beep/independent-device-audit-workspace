@@ -33,24 +33,32 @@ full Omega fabric**; see [Declared vs applied](#declared-vs-applied).
 | `GET /api/telemetry` | Host metrics and capability state |
 | `GET,POST /api/admin` | OMEGA policy decisions and the signed audit log |
 | `POST /api/ingest` | Signed write gateway; returns **503 until `INGRESS_HMAC_SECRET` is set** |
+| `GET /api/anomalies` | Live source rows: KEV fields + EPSS only, with all 56 offices and 63 posts as recipients |
+| `GET /api/anomaly-feed` | SSE: full snapshot, then a `check` event every tick; a new snapshot only when the source changes |
 
-## Source layout
+## Live anomaly watch
 
-The document and the browser client are authored as ordered fragments and assembled by the build:
+`lib/omega/anomalies.mjs` derives every row from published source fields only: CISA's `dateAdded`,
+`dueDate`, `knownRansomwareCampaignUse` and `forensicTriage`, plus the current FIRST EPSS score. A row
+exists only when one of those fields crosses a stated threshold. Each row carries the source field, the
+action the desk would take, and links to the NVD record and the EPSS API.
 
-- `public/index.html` + `public/src/index-2.html`, `index-2b.html`, `index-3.html` → `dist/index.html`
-- `public/src/app-1.js` … `app-5.js` → `dist/app.js`
-- `public/live.css` + `public/src/live-2.css` → `dist/live.css`
+The 56 domestic offices (`data/field-offices.json`) and 63 international posts (`data/intl-posts.json`)
+are **recipient labels** from the public directories. They all receive the same live queue. No office or
+post was contacted, no per-office telemetry exists, and no row is attributed to a specific office.
 
-The fragments share one script scope, so the client behaves exactly as a single module would.
+**Honest scope:** there is no SIGINT, intercept, collection or office sensor feed in this deployment.
+The Addendum 64 controls are listed on the desk as supplied requirements with their real status
+(`NOT APPLIED`), not as simulated detections or exercise results. The retired dossier and mesh endpoints
+answer `410 SIMULATION_REMOVED`.
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev        # assembles dist/ then serves http://0.0.0.0:3009 from it
-npm test           # 18 unit tests
-npm run build      # assembles the ordered fragments into dist/
+npm run dev        # http://0.0.0.0:3009
+npm test           # 21 unit tests
+npm run build      # copies public/ to dist/
 ```
 
 Optional environment:
@@ -63,7 +71,7 @@ INGRESS_HMAC_SECRET=...   # enables the write gateway; unset means every write i
 ## Refreshing the authority catalog
 
 `data/kev-snapshot.json` is the catalog of record so every stateless instance derives the same chain.
-The build refreshes it automatically; to do it by hand:
+To refresh it:
 
 ```bash
 curl -fsS https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json -o /tmp/kev.json
@@ -98,3 +106,7 @@ is canonical only inside its 512-record epoch.
 - Disposition (CLEARED / OPEN / OVERDUE) is derived here from the sealed deadline, ransomware flag and live
   EPSS. It is this desk's screen, not a CISA finding.
 - This is an independent monitor. It is not operated by, endorsed by, or affiliated with CISA, NIST or FIRST.
+- There is no SIGINT, intercept, collection or per-office sensor source. The 119 offices and posts are
+  recipient labels only; no office-specific incident, asset or signal data is present.
+- Severity, ordering and action text are this desk's screen over source fields. They are not CISA findings
+  and do not predict an attack.

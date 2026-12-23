@@ -30,6 +30,8 @@ const ROUTES = {
   "/api/georgia-undercover": "./api/georgia-undercover.js",
   "/api/georgia-consumer": "./api/georgia-consumer.js",
   "/api/state-undercover": "./api/state-undercover.js",
+  "/api/whitehouse-records": "./api/whitehouse-records.js",
+  "/api/atl-security": "./api/atl-security.js",
 };
 
 const MIME = {

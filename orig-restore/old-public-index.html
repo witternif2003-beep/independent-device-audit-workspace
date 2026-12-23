@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101719">
+    <meta name="description" content="Live authority evidence monitor: CISA KEV ingestion with FEC, ML-DSA seals and a chain-sealed ledger.">
+    <title>Integrity Desk | Omega Live Authority Feed</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101719'/%3E%3Crect x='9' y='8' width='4' height='16' fill='%23d5f05b'/%3E%3Crect x='15' y='8' width='4' height='11' fill='%23d5f05b'/%3E%3Crect x='21' y='8' width='4' height='7' fill='%23d5f05b'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/live.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#overview" data-view="overview" aria-label="Integrity Desk overview">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="brand-copy"><strong>INTEGRITY</strong><small>OMEGA AUDIT DESK</small></span>
+        </a>
+
+        <div class="workspace-label">WORKSPACE <span>LIVE / 02</span></div>
+        <nav class="primary-nav">
+          <button class="nav-item is-active" type="button" data-view="overview">
+            <span class="nav-index">01</span><span>Live overview</span><span class="nav-arrow">&gt;</span>
+          </button>
+          <button class="nav-item" type="button" data-view="fabric">
+            <span class="nav-index">02</span><span>Fabric &amp; seals</span><span class="nav-count" id="nav-seal-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="ops">
+            <span class="nav-index">03</span><span>Operations</span><span class="nav-count" id="nav-queue-count">0</span>
+          </button>
+          <button class="nav-item" type="button" data-view="method">
+            <span class="nav-index">04</span><span>Method &amp; limits</span><span class="nav-arrow">&gt;</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-spacer"></div>
+        <div class="local-status-card">
+          <div class="status-line"><span class="status-lamp"></span><span>INGEST MODE</span></div>
+          <strong id="mode-title">Authority stream</strong>
+          <p id="mode-note">CISA KEV advisories enter through HMAC, strict schema, FEC framing and an ML-DSA seal before they render.</p>
+        </div>
+        <div class="sidebar-footer">
+          <span class="footer-seal">ID</span>
+          <span><strong>Independent monitor</strong><small>Not operated by CISA</small></span>
+          <span class="footer-version">v2.0</span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="crumbs"><span>INTEGRITY SYSTEM</span><i>/</i><strong id="view-crumb">LIVE OVERVIEW</strong></div>
+          <div class="topbar-actions">
+            <div class="realtime-pill" id="stream-pill"><span class="stream-dot"></span><span id="stream-label">STREAM CONNECTING</span></div>
+            <div class="integrity-pill" id="integrity-pill"><span class="integrity-dot"></span><span id="integrity-label">CHAIN PENDING</span></div>
+            <button class="button button-primary button-small" type="button" id="verify-top">Verify chain <span aria-hidden="true">&gt;</span></button>
+          </div>
+        </header>
+
+        <section class="page-view is-visible" id="view-overview" aria-labelledby="overview-title">
+          <div class="page-heading heading-grid">
+            <div>
+              <div class="eyebrow"><span class="eyebrow-rule"></span> LIVE AUTHORITY FEED / 01</div>
+              <h1 id="overview-title">Evidence before<br><em>conclusion.</em></h1>
+              <p class="heading-note">A live monitor of the CISA Known Exploited Vulnerabilities catalog. A packet renders only after HMAC source authentication, strict-schema validation, an FEC frame round trip and an ML-DSA-65 seal.</p>
+            </div>
+            <div class="heading-side-note">
+              <span class="mono-label">SOURCE OF RECORD</span>
+              <strong id="side-catalog">CISA KEV</strong>
+              <span id="side-version">catalog pending</span>
+              <button class="text-action" type="button" data-view="fabric">Inspect the fabric <b aria-hidden="true">&gt;</b></button>
+            </div>
+          </div>
+
+          <div class="notice-banner" id="live-banner">
+            <span class="notice-icon" aria-hidden="true">i</span>
+            <div><strong id="notice-title">Waiting for the authority stream</strong><p id="notice-body">The ingest cursor advances one advisory per tick. Quarantined packets never reach this view.</p></div>
+            <span class="notice-tag" id="notice-tag">CONNECTING</span>
+          </div>
+
+          <div class="metric-grid" aria-label="Evidence summary">
+            <article class="metric-card metric-card-main">
+              <div class="metric-card-top"><span>EVIDENCE RECORDS</span><span class="metric-glyph">01</span></div>
+              <div class="metric-value" id="stat-records">0</div>
+              <div class="metric-caption">Rendered authority packets in window</div>
+              <div class="metric-underline"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>OPEN REMEDIATION</span><span class="metric-glyph amber">02</span></div>
+              <div class="metric-value" id="stat-open">0</div>
+              <div class="metric-caption">Deadline not yet elapsed</div>
+              <div class="metric-underline amber-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>OVERDUE</span><span class="metric-glyph red">03</span></div>
+              <div class="metric-value" id="stat-overdue">0</div>
+              <div class="metric-caption">Authority remediation window elapsed</div>
+              <div class="metric-underline red-line"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-card-top"><span>RANSOMWARE-LINKED</span><span class="metric-glyph">04</span></div>
+              <div class="metric-value" id="stat-ransomware">0</div>
+              <div class="metric-caption">CISA: known ransomware campaign use</div>
+              <div class="metric-underline"></div>
+            </article>
+          </div>
+
+          <div class="content-grid overview-grid">
+            <section class="panel status-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">01 / DISPOSITION</div><h2>Remediation state</h2></div>
+                <span class="panel-period">DERIVED AT READ TIME</span>
+              </div>
+              <div id="status-profile" class="status-profile"></div>
+              <div class="panel-footnote">Status is derived from the sealed deadline, ransomware flag and the live EPSS score. It is this desk's screen, not a CISA finding.</div>
+            </section>
+            <section class="panel coverage-panel">
+              <div class="panel-heading">
+                <div><div class="eyebrow">02 / HARDWARE CLASS</div><h2>Asset profile</h2></div>
+                <span class="panel-period">CLASSIFIED LOCALLY</span>
+              </div>
+              <div id="class-profile" class="status-profile"></div>
+              <div class="panel-footnote">Hardware class is inferred from the vendor/product string. It is a routing hint, not a verified asset inventory.</div>
+            </section>
+          </div>
+
+          <section class="panel recent-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">03 / AUTHORITY</div><h2>Source of record</h2></div>
+              <span class="panel-period" id="authority-state">CHECKING</span>
+            </div>
+            <div id="authority-panel" class="kv-grid"><div class="chain-empty">Contacting the authority feed…</div></div>
+          </section>
+
+          <section class="panel live-monitor-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">04 / LIVE INGEST MONITOR</div><h2>Validated evidence stream</h2></div>
+              <span class="panel-period" id="stream-period">SSE / 3s TICK</span>
+            </div>
+            <p class="live-monitor-note">One advisory per tick. New rows appear only after every gate passes; select a row to inspect its sealed payload and signature.</p>
+            <div class="table-scroll">
+              <table class="device-table stream-table">
+                <thead><tr><th>TICK</th><th>CVE</th><th>VENDOR / PRODUCT</th><th>CLASS</th><th>SEVERITY</th><th>STATUS</th><th>SEAL</th></tr></thead>
+                <tbody id="stream-body"></tbody>
+              </table>
+            </div>
+            <div class="table-empty" id="stream-empty"><span class="empty-symbol">--</span><strong>No validated packets yet</strong><p>The stream emits after the first ingest tick completes every gate.</p></div>
+          </section>
+
+          <section class="panel quarantine-panel">
+            <div class="panel-heading">
+              <div><div class="eyebrow">05 / QUARANTINE LANE</div><h2>Rejected before render</h2></div>
+              <span class="panel-period">FAIL CLOSED</span>
+            </div>
+            <p class="live-monitor-note">Each rejection carries the executed check that refused it. Rejected packets are never sealed and never appear above.</p>
+            <div id="quarantine-list" class="quarantine-list"></div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>INDEPENDENT MONITOR</strong><span>Authority data: CISA Known Exploited Vulnerabilities catalog and FIRST EPSS. This desk is not operated by, endorsed by, or affiliated with CISA, NIST or FIRST.</span></div>
+        </section>

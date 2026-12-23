@@ -79,7 +79,7 @@ function handlerRowHtml(row) {
     <span class="hir-code">${esc(row.codename)}</span>
     <span class="hir-name">${esc(row.name)}</span>
     <span class="hir-post">${esc(row.posting)} &middot; ${esc(row.theater ?? "UNASSIGNED")} &middot; ${esc(row.base)}</span>
-    <span class="hir-live">${badge}<code>${esc(quarantined ? "frame refused" : row.cve ?? "—")}</code>${quarantined ? "" : ` <b>${esc(row.score ?? "—")}</b>`}</span>
+    <span class="hir-live">${badge}<code>${esc(quarantined ? "frame refused" : row.cve ?? "\u2014")}</code>${quarantined ? "" : ` <b>${esc(row.score ?? "\u2014")}</b>`}</span>
   </button>`;
 }
 
@@ -94,13 +94,13 @@ function renderHandlerMetrics() {
   handlerText(
     "handler-register",
     state.handlers.batch
-      ? `BATCH ${handlerPad(state.handlers.batch, 2)} · ${rows.length} LOADED`
+      ? `BATCH ${handlerPad(state.handlers.batch, 2)} \u00b7 ${rows.length} LOADED`
       : "AWAITING REGISTER",
   );
   handlerText(
     "handler-stream",
     state.handlers.batch
-      ? `CONTINUOUS · +${HANDLER_BATCH} / ${HANDLER_AUTOLOAD_MS / 1000}s · SEQ ${state.handlers.seq ?? "—"}`
+      ? `CONTINUOUS \u00b7 +${HANDLER_BATCH} / ${HANDLER_AUTOLOAD_MS / 1000}s \u00b7 SEQ ${state.handlers.seq ?? "\u2014"}`
       : "AWAITING REGISTER",
   );
 }
@@ -147,7 +147,7 @@ async function loadHandlerBatch(batch) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     payload = await response.json();
   } catch (error) {
-    handlerText("handler-stream", `SOURCE UNREACHABLE · ${String(error.message).toUpperCase()}`);
+    handlerText("handler-stream", `SOURCE UNREACHABLE \u00b7 ${String(error.message).toUpperCase()}`);
   } finally {
     clearTimeout(timeout);
     state.handlers.loading = false;
@@ -175,7 +175,7 @@ async function loadHandlerDossier(id, force = false) {
   }
   state.handlers.dossierLoading = true;
   const target = $("handler-dossier");
-  if (!cached && target) target.innerHTML = `<div class="chain-empty">Sealing the dossier for ${esc(id)}…</div>`;
+  if (!cached && target) target.innerHTML = `<div class="chain-empty">Sealing the dossier for ${esc(id)}\u2026</div>`;
   try {
     const response = await fetch(`/api/handlers?id=${encodeURIComponent(id)}`, {
       headers: { accept: "application/json" },
@@ -212,36 +212,36 @@ function handlerDossierHtml(payload) {
   const liveRows = [
     ["Node", `<span class="badge ${quarantined ? "is-overdue" : "is-clear"}">${esc(live.state)}</span>`],
     ["Advisory", `<code>${esc(live.cve)}</code>`, "is-good"],
-    ["Vendor / product", esc(`${live.vendor} — ${live.product}`)],
-    ["Added / due", esc(`${live.date_added} → ${live.due_date}`)],
+    ["Vendor / product", esc(`${live.vendor} \u2014 ${live.product}`)],
+    ["Added / due", esc(`${live.date_added} \u2192 ${live.due_date}`)],
     ["Derived status", quarantined ? "withheld" : esc(live.status)],
-    ["EPSS", quarantined ? "—" : esc(live.epss === null ? "unscored" : live.epss)],
-    ["Days remaining", quarantined ? "—" : esc(live.days_remaining)],
-    ["Desk score / band", quarantined ? "withheld (no score)" : `${esc(live.score)} · ${esc(live.band)}`],
-    ["Packet digest", `<code>${esc(live.digest.slice(0, 32))}…</code>`],
-    ["FEC", `injected ${esc(live.fec.injected)} · corrected ${esc(live.fec.corrected)} · ${esc(live.fec.frame_bytes)} B`, live.fec.ok ? "is-good" : "is-bad"],
+    ["EPSS", quarantined ? "\u2014" : esc(live.epss === null ? "unscored" : live.epss)],
+    ["Days remaining", quarantined ? "\u2014" : esc(live.days_remaining)],
+    ["Desk score / band", quarantined ? "withheld (no score)" : `${esc(live.score)} \u00b7 ${esc(live.band)}`],
+    ["Packet digest", `<code>${esc(live.digest.slice(0, 32))}\u2026</code>`],
+    ["FEC", `injected ${esc(live.fec.injected)} \u00b7 corrected ${esc(live.fec.corrected)} \u00b7 ${esc(live.fec.frame_bytes)} B`, live.fec.ok ? "is-good" : "is-bad"],
     ["ML-DSA-65", live.seal.alg, live.fec.ok ? "is-good" : "is-bad"],
-    ["Seal", `<code>${esc(live.seal.signature_prefix)}…</code>`],
+    ["Seal", `<code>${esc(live.seal.signature_prefix)}\u2026</code>`],
   ];
 
   const quarantineBlock = quarantined && live.quarantine
-    ? `<div class="dossier-quarantine"><strong>${esc(live.quarantine.code)} · ${esc(live.quarantine.station)}</strong>
+    ? `<div class="dossier-quarantine"><strong>${esc(live.quarantine.code)} \u00b7 ${esc(live.quarantine.station)}</strong>
         <p>${esc(live.quarantine.detail)}</p>
-        <div class="q-proof">${esc(live.quarantine.proof.check)}<br>injected <b>${esc(live.quarantine.proof.injected_bit_errors)}</b> · residual <b>${esc(live.quarantine.proof.residual_errors)}</b> · accepted <b>${esc(live.quarantine.proof.accepted)}</b></div>
+        <div class="q-proof">${esc(live.quarantine.proof.check)}<br>injected <b>${esc(live.quarantine.proof.injected_bit_errors)}</b> \u00b7 residual <b>${esc(live.quarantine.proof.residual_errors)}</b> \u00b7 accepted <b>${esc(live.quarantine.proof.accepted)}</b></div>
       </div>`
     : "";
 
   const safeRows = [
-    ["DESIGNATION", esc(safe.designation ?? "—")],
-    ["COVER", esc(safe.cover ?? "—")],
-    ["DISTRICT", esc(safe.district ?? "—")],
-    ["ENTRY", esc(safe.entry ?? "—")],
-    ["OCCUPANCY", esc(safe.occupancy ?? "—")],
-    ["KEEPER", esc(safe.keeper ?? "—")],
-    ["EGRESS", esc(safe.egress ?? "—")],
-    ["CAPACITY", esc(safe.capacity ?? "—")],
-    ["KEY CONTROL", esc(safe.key_control ?? "—")],
-    ["EMERGENCY", esc(safe.emergency ?? "—")],
+    ["DESIGNATION", esc(safe.designation ?? "\u2014")],
+    ["COVER", esc(safe.cover ?? "\u2014")],
+    ["DISTRICT", esc(safe.district ?? "\u2014")],
+    ["ENTRY", esc(safe.entry ?? "\u2014")],
+    ["OCCUPANCY", esc(safe.occupancy ?? "\u2014")],
+    ["KEEPER", esc(safe.keeper ?? "\u2014")],
+    ["EGRESS", esc(safe.egress ?? "\u2014")],
+    ["CAPACITY", esc(safe.capacity ?? "\u2014")],
+    ["KEY CONTROL", esc(safe.key_control ?? "\u2014")],
+    ["EMERGENCY", esc(safe.emergency ?? "\u2014")],
   ];
 
   const dropRows = (operations.dead_drops ?? []).map((drop) => [
@@ -256,9 +256,9 @@ function handlerDossierHtml(payload) {
   return `
     <article class="dossier">
       <div class="dossier-head">
-        <div class="dossier-mark"><span class="dossier-tag">DECLARED EXERCISE</span> ADDENDUM ${esc(header.addendum)} · ${esc(payload.station.toUpperCase())}</div>
+        <div class="dossier-mark"><span class="dossier-tag">DECLARED EXERCISE</span> ADDENDUM ${esc(header.addendum)} \u00b7 ${esc(payload.station.toUpperCase())}</div>
         <h3 class="dossier-subject">${esc(header.subject)}</h3>
-        <div class="dossier-sub">REPORTING WINDOW ${esc(header.window)} · MEASURED ${esc(live.measured_at)} · TICK ${esc(live.tick_ms / 1000)}s</div>
+        <div class="dossier-sub">REPORTING WINDOW ${esc(header.window)} \u00b7 MEASURED ${esc(live.measured_at)} \u00b7 TICK ${esc(live.tick_ms / 1000)}s</div>
       </div>
 
       <div class="dossier-kv">
@@ -273,22 +273,22 @@ function handlerDossierHtml(payload) {
       </div>
 
       <section class="dossier-live">
-        <div class="dossier-live-head"><span>LIVE GATE · MEASURED THIS TICK</span><span class="dossier-live-tag">${esc(payload.profile_basis)}</span></div>
+        <div class="dossier-live-head"><span>LIVE GATE \u00b7 MEASURED THIS TICK</span><span class="dossier-live-tag">${esc(payload.profile_basis)}</span></div>
         <div class="dossier-kv">${renderKv(liveRows)}</div>
         ${quarantineBlock}
-        <p class="dossier-foot">One live CISA KEV advisory routed to this node, sealed through SHA-256 → LDPC(512,256) → ML-DSA-65. It is a statement about the advisory, not about any office's hardware.</p>
+        <p class="dossier-foot">One live CISA KEV advisory routed to this node, sealed through SHA-256 \u2192 LDPC(512,256) \u2192 ML-DSA-65. It is a statement about the advisory, not about any office's hardware.</p>
       </section>
 
       <section class="dossier-declared">
-        <div class="dossier-banner">DECLARED — SUPPLIED NARRATIVE · NOT VALIDATED · NOT A BUREAU FINDING</div>
+        <div class="dossier-banner">DECLARED \u2014 SUPPLIED NARRATIVE \u00b7 NOT VALIDATED \u00b7 NOT A BUREAU FINDING</div>
 
         <h4>1. Executive summary &amp; audit parameters</h4>
-        <p class="dossier-p">Declared parameters for this record: <b>${esc(declared.audited_units)}</b> audited units against <b>${esc(declared.protocol)}</b>. Declared result: <b>${esc(declared.declared_passes)}</b> passed, <b>${esc(declared.declared_failures)}</b> failed — <b>${esc(declared.verdict)}</b>.</p>
-        <p class="dossier-p">Live result on this tick, measured above: <b>${esc(live.state)}</b>${quarantined ? " with the frame refused and no score assigned" : ` · ${esc(live.status)} · ${esc(live.cve)} · score ${esc(live.score)} (${esc(live.band)})`}. The two statements sit side by side and are never merged.</p>
-        <p class="dossier-p">Declared theater: <b>${esc(payload.handler?.posting?.theater ?? "—")}</b> · ${esc(payload.station)} · ${esc(payload.region)}. The handler, the safe house and every drop below belong to this declared theater only.</p>
+        <p class="dossier-p">Declared parameters for this record: <b>${esc(declared.audited_units)}</b> audited units against <b>${esc(declared.protocol)}</b>. Declared result: <b>${esc(declared.declared_passes)}</b> passed, <b>${esc(declared.declared_failures)}</b> failed \u2014 <b>${esc(declared.verdict)}</b>.</p>
+        <p class="dossier-p">Live result on this tick, measured above: <b>${esc(live.state)}</b>${quarantined ? " with the frame refused and no score assigned" : ` \u00b7 ${esc(live.status)} \u00b7 ${esc(live.cve)} \u00b7 score ${esc(live.score)} (${esc(live.band)})`}. The two statements sit side by side and are never merged.</p>
+        <p class="dossier-p">Declared theater: <b>${esc(payload.handler?.posting?.theater ?? "\u2014")}</b> \u00b7 ${esc(payload.station)} \u00b7 ${esc(payload.region)}. The handler, the safe house and every drop below belong to this declared theater only.</p>
 
-        <h4>2. Operation specifics — safe house and dead drops</h4>
-        <div class="dossier-banner is-forensic">${esc(operations.plaintext_banner ?? "DECLARED — DECRYPTED PLAINTEXT")}</div>
+        <h4>2. Operation specifics \u2014 safe house and dead drops</h4>
+        <div class="dossier-banner is-forensic">${esc(operations.plaintext_banner ?? "DECLARED \u2014 DECRYPTED PLAINTEXT")}</div>
         ${(operations.plaintext ?? []).map((line) => `<p class="dossier-p handler-plaintext">${esc(line)}</p>`).join("")}
         <h5>Safe house ${esc(safe.designation ?? "")}</h5>
         <div class="dossier-sample">${renderKv(safeRows)}</div>
@@ -308,7 +308,7 @@ function handlerDossierHtml(payload) {
         </div>
         <p class="dossier-foot">The same metric set is carried for every theater on the register. Grading is a declared exercise value attached to a fictional persona; it is not a performance record for any officer, asset or post.</p>
 
-        <h4>4. Declared narrative — identity, posting, assets and tradecraft</h4>
+        <h4>4. Declared narrative \u2014 identity, posting, assets and tradecraft</h4>
         ${declared.sections
           .map(
             (section) => `<div class="dossier-sub-block">
@@ -341,7 +341,7 @@ function renderHandlerDossier() {
   }
   const payload = state.handlers.cache.get(id);
   if (!payload) return;
-  handlerText("handler-period", `${payload.office_id} · SEQ ${payload.seq}`);
+  handlerText("handler-period", `${payload.office_id} \u00b7 SEQ ${payload.seq}`);
   paint(target, handlerDossierHtml(payload));
 }
 
@@ -402,7 +402,7 @@ async function copyHandlerPermalink() {
   }
   handlerStatus(
     copied
-      ? "Permalink copied — opening it selects this handler on its next measured tick."
+      ? "Permalink copied \u2014 opening it selects this handler on its next measured tick."
       : "The browser blocked the copy; the permalink above is selected, copy it from there.",
   );
 }
@@ -454,7 +454,7 @@ function exportHandler() {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    handlerStatus(`Exported ${file.name} — live, declared, operations and metrics stay separate in the file.`);
+    handlerStatus(`Exported ${file.name} \u2014 live, declared, operations and metrics stay separate in the file.`);
   } catch (error) {
     handlerStatus(`Export failed: ${error.message}. The dossier is unchanged; reload and try again.`);
   }

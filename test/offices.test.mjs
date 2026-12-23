@@ -8,9 +8,14 @@ test("mesh covers 56 distinct public offices", () => {
   assert.equal(list.length, 56);
   assert.equal(new Set(list.map((office) => office.id)).size, 56);
   assert.ok(list.every((office) => office.station.includes(",")));
-  assert.equal(list[0].id, "FO-01");
-  assert.equal(list[0].station, "Albany, NY");
-  assert.equal(list[0].region, "NORTHEAST");
+  assert.deepEqual(list[0], {
+    id: "FO-01",
+    city: "Albany",
+    state: "NY",
+    region: "NORTHEAST",
+    station: "Albany, NY",
+    profile: list[0].profile,
+  });
 });
 
 test("every node is sealed or quarantined with an executed proof", async () => {

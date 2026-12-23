@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------- */
 /* Operation specifics: Georgia statewide anomaly register           */
-/* One jurisdiction per record, 25 indicators per dossier, today.    */
+/* One record per county, 25 indicators per dossier, dated today.    */
 /* ---------------------------------------------------------------- */
 
 VIEW_LABEL.method = "ESPIONAGE IN GEORGIA";
@@ -103,10 +103,11 @@ function renderGaMetrics() {
   const exportButton = $("ga-batch-export");
   if (exportButton) exportButton.disabled = rows.length === 0;
   gaText("ga-filter-count", `${filteredAnomalies().length} / ${rows.length}`);
+  const ceiling = "NO CEILING";
   gaText(
     "ga-stream",
     state.georgia.batch
-      ? `${state.georgia.paused ? "PAUSED" : "CONTINUOUS"} \u00b7 ${rows.length} LOADED \u00b7 NO CEILING \u00b7 SEQ ${state.georgia.seq ?? "\u2014"}`
+      ? `${state.georgia.paused ? "PAUSED" : "CONTINUOUS"} \u00b7 ${rows.length} LOADED \u00b7 ${ceiling} \u00b7 SEQ ${state.georgia.seq ?? "\u2014"}`
       : "AWAITING REGISTER",
   );
   if (state.georgia.batch) {
@@ -129,7 +130,7 @@ function renderGaIndex() {
   const rows = filteredAnomalies();
   target.innerHTML = rows.length
     ? rows.map(gaRowHtml).join("")
-    : `<div class="chain-empty">No jurisdiction matches this filter.</div>`;
+    : `<div class="chain-empty">No county matches this filter.</div>`;
   renderGaMetrics();
 }
 
@@ -326,7 +327,7 @@ function gaDossierHtml(payload) {
       <section class="dossier-live">
         <div class="dossier-live-head"><span>LIVE GATE · MEASURED THIS TICK</span><span class="dossier-live-tag">${esc(payload.profile_basis)}</span></div>
         <div class="dossier-kv">${renderKv(liveRows)}</div>
-        <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any office or its hardware.</p>
+        <p class="dossier-foot">One live CISA KEV advisory routed to this node: it is a statement about the advisory, not about any county office or its hardware.</p>
       </section>
 
       <section class="dossier-live">
@@ -393,7 +394,7 @@ function gaDossierHtml(payload) {
 
         <h4>8. Charges, chain and forensic methodology</h4>
         <p class="dossier-p">Declared federal charges on the record: ${record.charges.map((charge) => `<b>${esc(charge)}</b>`).join("; ")}.</p>
-        <p class="dossier-p">Case chain: ${esc(record.chain)} · Codename ${esc(record.codename)} · Cycle ${esc(record.cycle)}. These are exercise fields, not a charging decision or a court record.</p>
+        <p class="dossier-p">Case chain: ${esc(record.chain)} · Codename ${esc(record.codename)} · Batch ${esc(record.batch)} of ${esc(record.batch_total)}. These are exercise fields, not a charging decision or a court record.</p>
         <ol class="dossier-list dossier-ordered">${record.forensic_methodology.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
 
         <p class="dossier-foot">${esc(payload.note)}</p>
@@ -486,7 +487,7 @@ function gaExportFile(payload, id, permalink) {
     tick_seq: payload.seq,
     separation: {
       live: "measured by this desk on this tick: CISA KEV advisory, EPSS, FEC round trip, ML-DSA-65 seal",
-      declared: "declared exercise narrative; unvalidated; not a finding about any person, office or facility",
+      declared: "declared exercise narrative; unvalidated; not a finding about any person, county office or facility",
       engineering: "declared reverse-engineering block; exercise values, not a real analysis of real firmware",
       metrics: "all 25 published indicators with their authoritative basis; the observations attached to them are declared",
       rule: "`live`, `declared`, `record.reverse_engineering` and `record.metrics` stay separate objects and are never merged.",
@@ -543,7 +544,7 @@ function exportGaBatch() {
       metrics_per_dossier: 25,
       loaded: rows.length,
       source: new URL("/api/georgia?batch=1", window.location.origin).toString(),
-      note: "Declared exercise register. County names and seats are public data; the jurisdictions, anomalies, people, intercepts, transfers and metric observations are synthetic and dated to the report date.",
+      note: "Declared exercise register. County names and seats are public data; the anomalies, people, intercepts, transfers and metric observations are synthetic and dated to the report date.",
       anomalies: rows,
     };
     const blob = new Blob([`${JSON.stringify(payload, null, 2)}\n`], { type: "application/json;charset=utf-8" });
@@ -556,7 +557,7 @@ function exportGaBatch() {
     anchor.click();
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    gaStatus(`Exported batch ${batch} \u2014 ${rows.length} records, dated ${state.georgia.date ?? "today"}.`);
+    gaStatus(`Exported batch ${batch} \u2014 ${rows.length} counties, dated ${state.georgia.date ?? "today"}.`);
   } catch (error) {
     gaStatus(`Batch export failed: ${error.message}. The register is unchanged; try again.`);
   }

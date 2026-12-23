@@ -1,0 +1,13 @@
+# Optional timer. Do not enable it unless an approved runtime credential
+# helper can inject a fresh short-lived installation token for each run.
+# After bootstrap, GitHub Actions handles deployment unattended.
+[Unit]
+Description=Optional device audit push timer
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

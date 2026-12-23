@@ -1,0 +1,21 @@
+# Optional one-shot bootstrap helper. It never reads a token from a file.
+# Start it only with GITHUB_TOKEN set to a short-lived GitHub App
+# installation token (ghs_...) in the process environment, minted by an
+# already-authorized GitHub App or an approved KMS/workload identity.
+[Unit]
+Description=Push prepared device audit files to GitHub (one-time bootstrap)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/device-audit
+PassEnvironment=GITHUB_TOKEN
+ExecStart=/usr/bin/python3 /opt/device-audit/push_all_files.py
+TimeoutStartSec=1800
+Restart=no
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/opt/device-audit /var/log/device-audit

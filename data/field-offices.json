@@ -1,5 +1,5 @@
 {
-  "source": "Public FBI field office directory (56 offices): names and locations only. No Bureau system was contacted and no Bureau data is present.",
+  "source": "Public FBI field office directory (56 offices). Names only; no Bureau system was contacted and no Bureau data is present in this repository.",
   "retrieved": "2026-12-06",
   "offices": [
     { "id": "FO-01", "city": "Albany", "state": "NY", "region": "NORTHEAST" },

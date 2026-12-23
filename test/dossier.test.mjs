@@ -19,7 +19,7 @@ test("every field office has a dossier in the supplied addendum format", async (
     assert.equal(payload.profile_basis, "SYNTHETIC_EXERCISE_PROFILE");
     assert.match(payload.header.subject, /ADDENDUM \d+/);
     assert.match(payload.header.subject, /DECLARED EXERCISE DOSSIER/);
-    assert.match(payload.header.window, /Z – /);
+    assert.match(payload.header.window, /Z \u2013 /);
     assert.equal(payload.declared.sections.length, 4);
     assert.deepEqual(payload.declared.sections.map((section) => section.key), ["A", "B", "C", "D"]);
     assert.equal(payload.declared.audited_units, unitsFor(OFFICES.find((row) => row.id === office.id)));
@@ -98,7 +98,7 @@ test("international posts carry their own dossiers and continue the addendum ser
 
 test("every dossier carries the industry-standards forensic suite, declared only", async () => {
   const families = new Set();
-  const labs = new Set();
+  const companies = new Set();
   for (const row of (await dossierIndex()).offices) {
     const payload = await dossier(row.office_id);
     const forensic = payload.forensic;
@@ -124,10 +124,10 @@ test("every dossier carries the industry-standards forensic suite, declared only
     assert.ok(!("forensic" in payload.live));
     assert.ok(!("digest" in forensic) && !("seal" in forensic) && !("score" in forensic));
     families.add(forensic.family);
-    labs.add(forensic.sample.lab);
+    companies.add(forensic.sample.lab);
   }
   assert.ok(families.size >= 8);
-  assert.ok(labs.size >= 2);
+  assert.ok(companies.size >= 2);
 });
 
 test("vectors cycle across the 56 nodes and every archetype is reachable", async () => {

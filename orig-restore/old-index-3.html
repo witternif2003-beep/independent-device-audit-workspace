@@ -1,0 +1,66 @@
+
+        <section class="page-view" id="view-method" aria-labelledby="method-title" hidden>
+          <div class="page-heading narrow-heading">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> METHOD / 04</div>
+            <h1 id="method-title">Show the work.<br><em>State the limits.</em></h1>
+            <p class="heading-note">What each gate proves, what it does not, and which parts of the Omega blueprint are running here versus declared as infrastructure code.</p>
+          </div>
+
+          <section class="panel rules-panel">
+            <div class="eyebrow">01 / INGEST RULES</div>
+            <div class="rules-grid">
+              <div><span class="rule-code rule-pass">ADMITTED</span><p>HMAC over the canonical packet matches the authority key, the strict schema accepts every field with no extras, the FEC frame returns the exact digest, and the seal is signed by ML-DSA-65.</p></div>
+              <div><span class="rule-code rule-degraded">QUARANTINED</span><p>Any gate fails: signature forgery, schema mutation or an uncorrectable burst. The packet is logged with the executed check and never sealed.</p></div>
+              <div><span class="rule-code rule-fail">REFUSED</span><p>The write gateway refuses all traffic while <code>INGRESS_HMAC_SECRET</code> is unset, and the control plane refuses sealed-path mutation unconditionally.</p></div>
+            </div>
+            <div class="formula-box"><code>seal&#8345; = SHA-256( seal&#8345;&#8331;&#8321; &#8214; SHA-256(packet) &#8214; record_id )</code><span>epoch genesis = SHA-256("OMEGA-GENESIS/2" &#8214; epoch &#8214; catalog version)</span></div>
+          </section>
+
+          <div class="method-grid">
+            <section class="panel method-panel">
+              <div class="eyebrow">02 / RUNNING HERE</div>
+              <h2>Applied in this deployment</h2>
+              <ul class="contract-list">
+                <li><span>01</span><div><strong>Live authority ingest</strong><small>CISA KEV catalog, drift-checked against the live feed.</small></div></li>
+                <li><span>02</span><div><strong>FEC codecs</strong><small>LDPC-style sparse frame + Cauchy RS(8+4) erasure recovery, both real and unit-tested.</small></div></li>
+                <li><span>03</span><div><strong>Post-quantum seals</strong><small>ML-DSA-65 signatures and an ML-KEM-768 handshake per snapshot.</small></div></li>
+                <li><span>04</span><div><strong>Chain-sealed ledger</strong><small>Epoch-anchored SHA-256 chain, rebuildable and verifiable by anyone.</small></div></li>
+                <li><span>05</span><div><strong>OMEGA policy engine</strong><small>MFA, dual control, sealed-path refusal and a signed audit chain.</small></div></li>
+              </ul>
+            </section>
+            <section class="panel method-panel">
+              <div class="eyebrow">03 / DECLARED ONLY</div>
+              <h2>Code without credentials</h2>
+              <ul class="contract-list">
+                <li><span>01</span><div><strong>infra/terraform</strong><small>S3 Object Lock, KMS signing key, MSK, Aurora.</small></div></li>
+                <li><span>02</span><div><strong>infra/k8s</strong><small>Tetragon WORM guard, PQC mTLS PeerAuthentication.</small></div></li>
+                <li><span>03</span><div><strong>.github/workflows</strong><small>SLSA provenance, Syft SBOM, Cosign signing.</small></div></li>
+                <li><span>04</span><div><strong>apps/ingress-gateway</strong><small>Rust/Neon FEC offload bridge, not built or loaded.</small></div></li>
+              </ul>
+            </section>
+          </div>
+
+          <section class="panel rules-panel">
+            <div class="eyebrow">04 / HONEST LIMITS</div>
+            <h2>What this is not</h2>
+            <div class="method-caveat"><strong>Serverless state.</strong> The seal window is derived from the clock, so it is reproducible and consistent, but there is no durable database: a record is canonical only inside its 512-record epoch. Kafka, WORM storage and Redis are not provisioned.</div>
+            <div class="method-caveat"><strong>FEC performance.</strong> The decoder is hard-decision bit flipping over a small sparse matrix. It corrects a handful of bits, not a noisy satellite channel at line rate; a real URLLC path needs soft-decision LDPC and hardware offload.</div>
+            <div class="method-caveat"><strong>PQC key custody.</strong> Keys are derived from a seed in process memory, so every instance agrees. That is a demo key hierarchy, not an HSM-backed ceremony, and there is no revocation path.</div>
+            <div class="method-caveat"><strong>Authority meaning.</strong> CISA's catalog states that a vulnerability is exploited in the wild; this desk adds no severity claim of its own. EPSS is a forecast from FIRST, shown as context, never as a finding.</div>
+          </section>
+
+          <div class="disclaimer-strip"><strong>NOT A CERTIFIED SYSTEM</strong><span>No external notarisation, no trusted time source, no independent audit. Do not treat this deployment as a compliance artifact.</span></div>
+        </section>
+
+        <footer class="page-footer"><span>INTEGRITY DESK <i>|</i> OMEGA LIVE FABRIC</span><span id="footer-time">FEED CONNECTING</span></footer>
+      </main>
+    </div>
+
+    <dialog class="detail-dialog" id="record-dialog" aria-labelledby="record-title">
+      <div class="dialog-header"><div><div class="eyebrow">SEALED EVIDENCE PACKET</div><h2 id="record-title">Record</h2></div><button class="dialog-close" type="button" id="dialog-close" aria-label="Close record detail">x</button></div>
+      <div id="record-content" class="detail-content"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
