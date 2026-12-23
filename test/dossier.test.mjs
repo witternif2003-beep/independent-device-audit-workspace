@@ -42,9 +42,10 @@ test("every field office has a dossier in the supplied addendum format", async (
 });
 
 test("the live half mirrors the mesh node and never inherits declared content", async () => {
-  const index = await dossierIndex();
+  const now = Date.now();
+  const index = await dossierIndex(now);
   for (const row of index.offices) {
-    const payload = await dossier(row.office_id);
+    const payload = await dossier(row.office_id, now);
     const live = payload.live;
     assert.equal(live.state, row.state);
     assert.equal(live.cve, row.cve);
@@ -71,7 +72,8 @@ test("the live half mirrors the mesh node and never inherits declared content", 
 });
 
 test("international posts carry their own dossiers and continue the addendum series", async () => {
-  const index = await dossierIndex(Date.now(), "INTERNATIONAL");
+  const now = Date.now();
+  const index = await dossierIndex(now, "INTERNATIONAL");
   assert.equal(index.scope, "INTERNATIONAL");
   assert.equal(index.count, 63);
   assert.equal(index.offices.length, 63);
@@ -82,7 +84,7 @@ test("international posts carry their own dossiers and continue the addendum ser
 
   for (const row of index.offices) {
     assert.match(row.office_id, /^LG-\d{2}$/);
-    const payload = await dossier(row.office_id);
+    const payload = await dossier(row.office_id, now);
     assert.equal(payload.scope, "INTERNATIONAL");
     assert.ok(payload.country, `country for ${row.office_id}`);
     assert.match(payload.header.subject, /INTERNATIONAL POST/);
