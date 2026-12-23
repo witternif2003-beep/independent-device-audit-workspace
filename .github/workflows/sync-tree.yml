@@ -1,0 +1,41 @@
+name: sync-tree
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-tree
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Fetch and apply the prepared tree
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 180 "https://atl-sync.vercel.app/all-files.tar.gz" -o /tmp/all-files.tar.gz
+          echo "03296b92f298b7539c18b10f79ada27dc6809a5fe365edfff45c80ae331c285a  /tmp/all-files.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/tree
+          tar -xzf /tmp/all-files.tar.gz -C /tmp/tree
+          cp -a /tmp/tree/. .
+          rm -f .github/workflows/sync-tree.yml
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Sync FBI indicators live sensor tab and prepared tree from all-files"
+          git push origin HEAD:main
