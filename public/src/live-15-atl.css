@@ -48,6 +48,11 @@
 #view-atl .notice-live {
   border-left-color: #46c08a;
 }
+/* Reader stability: this tab cancels live layout shifts itself, so the
+ * browser must not anchor or jump the page on its own. */
+#view-atl {
+  overflow-anchor: none;
+}
 #view-atl .atl-sensors,
 #view-atl .atl-sensors .dossier-table-wrap,
 #view-atl .atl-dossier-body,

@@ -171,15 +171,174 @@ function atlRowsEmpty() {
   return `<div class="chain-empty">No live frame matches this filter in the ${frames.length}-frame window.</div>`;
 }
 
+/* Reader stability: live updates in this tab must not move what the
+ * reader is looking at. Shifts above the reading line are cancelled
+ * with a scroll correction, and an active text selection is kept. */
+const ATL_ANCHOR_SELECTOR = "h2, h3, h4, p, li, tr, .atl-row, .atl-research-card, .atl-callout, .atl-chip-row, .chain-empty, .atl-ticker-cell, .atl-dossier-head";
+
+function atlFiltersActive() {
+  return Boolean(state.atl.query.trim() || state.atl.layer !== "ALL" || state.atl.indicator !== "ALL" || state.atl.status !== "ALL");
+}
+
+function atlSelectionInside(node) {
+  if (!node) return false;
+  const sel = window.getSelection?.();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+  return node.contains(sel.anchorNode) || node.contains(sel.focusNode);
+}
+
+function atlNodeRef(node) {
+  if (node.id) return { kind: "id", key: node.id };
+  if (node.dataset?.atlRow) return { kind: "row", key: node.dataset.atlRow };
+  const parts = [];
+  const view = $("view-atl");
+  let current = node;
+  while (current && current !== view && current.nodeType === 1) {
+    const parent = current.parentElement;
+    if (!parent) break;
+    let index = 1;
+    for (const sibling of parent.children) {
+      if (sibling === current) break;
+      if (sibling.tagName === current.tagName) index += 1;
+    }
+    parts.unshift(`${current.tagName.toLowerCase()}:nth-of-type(${index})`);
+    current = parent;
+  }
+  return { kind: "path", key: parts.join(" > "), tag: node.tagName };
+}
+
+function atlResolveRef(ref) {
+  const view = $("view-atl");
+  if (!view || !ref) return null;
+  if (ref.kind === "id") return document.getElementById(ref.key);
+  if (ref.kind === "row") {
+    const list = $("atl-index");
+    if (!list) return null;
+    return [...list.querySelectorAll("[data-atl-row]")].find((node) => node.dataset.atlRow === ref.key) ?? null;
+  }
+  if (!ref.key) return null;
+  try {
+    const node = view.querySelector(`:scope > ${ref.key}`);
+    return node && node.tagName === ref.tag ? node : null;
+  } catch {
+    return null;
+  }
+}
+
+function atlReadAnchor() {
+  const view = $("view-atl");
+  if (!view || view.hidden || view.offsetParent === null) return null;
+  if (window.scrollY <= 0) return null;
+  const found = [];
+  for (const node of view.querySelectorAll(ATL_ANCHOR_SELECTOR)) {
+    if (node.closest("[hidden]") || node.closest(".atl-controls")) continue;
+    const rect = node.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    if (rect.bottom <= 0 || rect.top >= window.innerHeight) continue;
+    found.push({ node, top: rect.top });
+  }
+  found.sort((a, b) => a.top - b.top);
+  return found.slice(0, 12).map(({ node, top }) => ({ ref: atlNodeRef(node), topDoc: top + window.scrollY }));
+}
+
+function atlRestoreAnchor(anchors) {
+  if (!anchors || !anchors.length) return;
+  for (const anchor of anchors) {
+    const node = atlResolveRef(anchor.ref);
+    if (!node || !node.isConnected) continue;
+    const rect = node.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    const delta = rect.top + window.scrollY - anchor.topDoc;
+    if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+    return;
+  }
+}
+
+function atlKeepPlace(mutate) {
+  const anchors = atlReadAnchor();
+  mutate();
+  atlRestoreAnchor(anchors);
+}
+
+function atlTrimRows(list, limit = ATL_LIVE_MAX_ROWS) {
+  /* Removing the oldest row repacks every tile in the grid. Do not repack
+   * while the register is on screen and the reader may be in the middle
+   * of a row; trim on the next tick after the register is out of view. */
+  const rect = list.getBoundingClientRect();
+  if (rect.bottom > 0 && rect.top < window.innerHeight) return;
+  while (list.children.length > limit) {
+    const first = list.firstElementChild;
+    if (!first || atlSelectionInside(first)) break;
+    list.removeChild(first);
+  }
+}
+
 function atlRenderRows() {
   const target = $("atl-index");
   if (!target) return;
   const visible = atlFilteredFrames();
-  if (!visible.length) {
-    target.innerHTML = atlRowsEmpty();
+  atlKeepPlace(() => {
+    if (!visible.length) {
+      target.innerHTML = atlRowsEmpty();
+      return;
+    }
+    target.innerHTML = `<div class="atl-rows">${visible.map(atlRowHtml).join("")}</div>`;
+  });
+}
+
+function atlSyncRows() {
+  const target = $("atl-index");
+  if (!target) return;
+  const visible = atlFilteredFrames();
+  const list = target.querySelector(".atl-rows");
+  if (!list) {
+    atlRenderRows();
     return;
   }
-  target.innerHTML = `<div class="atl-rows">${visible.map(atlRowHtml).join("")}</div>`;
+  if (atlSelectionInside(target)) {
+    if (atlFiltersActive()) return;
+    const existing = new Set([...list.children].map((node) => node.dataset.atlRow));
+    const missing = state.atl.frames.filter((frame) => !existing.has(frame.id));
+    if (missing.length) {
+      atlKeepPlace(() => {
+        list.insertAdjacentHTML("beforeend", missing.map(atlRowHtml).join(""));
+        atlTrimRows(list);
+      });
+    }
+    return;
+  }
+  if (!visible.length) {
+    atlKeepPlace(() => {
+      target.innerHTML = atlRowsEmpty();
+    });
+    return;
+  }
+  if (atlFiltersActive()) {
+    atlRenderRows();
+    return;
+  }
+  const existing = [...list.children].map((node) => node.dataset.atlRow);
+  const wanted = visible.map((frame) => frame.id);
+  if (existing.length > wanted.length) {
+    const tail = existing.slice(existing.length - wanted.length);
+    if (!tail.every((id, index) => id === wanted[index])) {
+      atlRenderRows();
+      return;
+    }
+    atlTrimRows(list);
+    return;
+  }
+  const isPrefix = existing.every((id, index) => id === wanted[index]);
+  if (!isPrefix) {
+    atlRenderRows();
+    return;
+  }
+  const missing = visible.slice(existing.length);
+  if (!missing.length) return;
+  atlKeepPlace(() => {
+    list.insertAdjacentHTML("beforeend", missing.map(atlRowHtml).join(""));
+    atlTrimRows(list);
+  });
 }
 
 function atlCoverageText() {
@@ -253,7 +412,10 @@ function atlTickerHtml() {
 
 function atlRenderTicker() {
   const node = $("atl-ticker");
-  if (node) node.innerHTML = atlTickerHtml();
+  if (!node || atlSelectionInside(node)) return;
+  atlKeepPlace(() => {
+    node.innerHTML = atlTickerHtml();
+  });
 }
 
 function atlPopulateFilters() {
@@ -390,8 +552,10 @@ function atlSensorsHtml(meta) {
 
 function atlRenderSensors() {
   const node = $("atl-sensors");
-  if (!node || !state.atl.meta) return;
-  node.innerHTML = atlSensorsHtml(state.atl.meta);
+  if (!node || !state.atl.meta || atlSelectionInside(node)) return;
+  atlKeepPlace(() => {
+    node.innerHTML = atlSensorsHtml(state.atl.meta);
+  });
 }
 
 /* ---------------------------------------------------------------- */
@@ -428,7 +592,7 @@ function atlApplySnapshot(payload) {
     state.atl.frames = payload.frames.slice(-ATL_LIVE_MAX_ROWS);
     state.atl.lastFrame = state.atl.frames[state.atl.frames.length - 1];
   }
-  atlRenderRows();
+  atlSyncRows();
   atlRenderMetrics();
   atlRenderTicker();
   atlRenderMetaPanels();
@@ -442,11 +606,16 @@ function atlAppendFrame(frame) {
   frames.push(frame);
   if (frames.length > ATL_LIVE_MAX_ROWS) frames.splice(0, frames.length - ATL_LIVE_MAX_ROWS);
   state.atl.lastFrame = frame;
-  const unfiltered = !state.atl.query.trim() && state.atl.layer === "ALL" && state.atl.indicator === "ALL" && state.atl.status === "ALL";
-  const list = document.querySelector("#atl-index .atl-rows");
-  if (list && unfiltered) {
-    list.insertAdjacentHTML("beforeend", atlRowHtml(frame));
-    while (list.children.length > ATL_LIVE_MAX_ROWS) list.removeChild(list.firstElementChild);
+  const target = $("atl-index");
+  const list = target?.querySelector(".atl-rows");
+  if (list && !atlFiltersActive()) {
+    atlKeepPlace(() => {
+      const existing = new Set([...list.children].map((node) => node.dataset.atlRow));
+      if (!existing.has(frame.id)) list.insertAdjacentHTML("beforeend", atlRowHtml(frame));
+      atlTrimRows(list);
+    });
+  } else if (atlSelectionInside(target)) {
+    /* Keep the reader's selection; the next tick syncs the list. */
   } else {
     atlRenderRows();
   }
