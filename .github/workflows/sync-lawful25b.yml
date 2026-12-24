@@ -1,0 +1,30 @@
+name: sync-lawful25b
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and verify payload
+        run: |
+          set -euo pipefail
+          base="https://atl-lawful25b.vercel.app"
+          curl -fsSL "$base/live.mjs" -o lib/omega/atl-live.mjs
+          curl -fsSL "$base/api.js" -o api/atl-security.js
+          sha256sum -c <<'SUMS'
+          391bce806aa4c059ecfc5adf0ca331327b64773c25ab2cf9afcc59b99074dd77  lib/omega/atl-live.mjs
+          d5ff8b7c63ef6c562658361d4b935f9b926710dcee571922c1c02003145ad41a  api/atl-security.js
+          SUMS
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/omega/atl-live.mjs api/atl-security.js
+          git diff --cached --quiet || git commit -m "Warm public feeds and source health before tab 12 snapshot"
+          git push origin main
