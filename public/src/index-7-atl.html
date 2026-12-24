@@ -27,7 +27,7 @@
             <div class="atl-v5-status-meta">
               <span><b>STREAM</b> <span id="atl-sse-state">CONNECTING</span></span>
               <span><b>REPORT DATE</b> <span id="atl-report-date">RESOLVING</span></span>
-              <span><b>LIVE RECORDS TODAY</b> <span id="atl-seq-today">0</span></span>
+              <span><b>LIVE RECORDS</b> <span id="atl-seq-today">0</span></span>
               <span><b>FRAMES CAPTURED</b> <span id="atl-frame-count">0</span></span>
               <span><b>LAYERS</b> <span id="atl-layer-count">9</span></span>
               <span><b>INDICATORS</b> <span id="atl-indicator-count">25</span></span>
@@ -47,7 +47,7 @@
             <div>
               <div class="eyebrow"><span class="eyebrow-rule"></span> AIRPORT SECURITY PLAN / 12 / FBI INDICATORS &middot; LIVE SENSOR PLANE + MASTER ADDENDUM DOSSIER</div>
               <h1 id="atl-title">Airport security plan.<br><em>Live telemetry, bounded truth.</em></h1>
-              <p class="heading-note">The open-source architectural and programmatic inventory of Hartsfield-Jackson Atlanta International Airport, now driven by a real live sensor plane in its own tab. Every 2 seconds the server measures its own process telemetry, checks public-source reachability, reads the CISA KEV catalog state, sweeps one of the 25 FBI-anchored indicators and one of the nine component-class layers, and seals the frame with an LDPC(512,256) round trip, an ML-DSA-65 (FIPS 204) signature and a SHA-256 chain link. The live record count is derived from the UTC clock for today and resets at 00:00 UTC. The register pushes over server-sent events with a polling fallback. ATL operational systems and behavioral indicators are <b>not observed</b>: those channels display NOT_MEASURED with the reason. Device-level SACS topology, camera coverage, alarm points, VLAN IDs, SCADA setpoints and TSA ASP contents remain Protected Information and are not present.</p>
+              <p class="heading-note">The open-source architectural and programmatic inventory of Hartsfield-Jackson Atlanta International Airport, now driven by a real live sensor plane in its own tab. Every 2 seconds the server measures its own process telemetry, checks public-source reachability, reads the CISA KEV catalog state, sweeps one of the 25 FBI-anchored indicators and one of the nine component-class layers, and seals the frame with an LDPC(512,256) round trip, an ML-DSA-65 (FIPS 204) signature and a SHA-256 chain link. The live record count is a continuous UTC sweep count from the plane's fixed epoch and does not reset at 00:00 UTC. The register pushes over server-sent events with a polling fallback. ATL operational systems and behavioral indicators are <b>not observed</b>: those channels display NOT_MEASURED with the reason. Device-level SACS topology, camera coverage, alarm points, VLAN IDs, SCADA setpoints and TSA ASP contents remain Protected Information and are not present.</p>
             </div>
             <div class="heading-side-note">
               <span class="mono-label">REPORT DATE</span>
@@ -67,9 +67,9 @@
 
           <div class="metric-grid" aria-label="ATL live sensor summary">
             <article class="metric-card metric-card-main">
-              <div class="metric-card-top"><span>LIVE RECORDS TODAY</span><span class="metric-glyph">01</span></div>
+              <div class="metric-card-top"><span>LIVE RECORDS</span><span class="metric-glyph">01</span></div>
               <div class="metric-value" id="atl-count">0</div>
-              <div class="metric-caption">UTC clock sweep count &middot; 2 s tick &middot; resets 00:00 UTC</div>
+              <div class="metric-caption">Continuous UTC sweep count &middot; 2 s tick &middot; no reset</div>
               <div class="metric-underline"></div>
             </article>
             <article class="metric-card">
@@ -101,29 +101,29 @@
               <div><span class="mono-label">SUB-TABS</span><strong>TWELVE VIEWS. ONE LIVE, SIGNED DOSSIER.</strong></div>
               <span class="atl-live-check" id="atl-live-check">CONTINUOUS &middot; NO CEILING</span>
             </div>
-            <nav class="atl-tabs" id="atl-tabs" aria-label="Airport security plan views">
-              <button type="button" data-atl-tab="register" class="is-active" aria-pressed="true"><b>LIVE REGISTER</b><span>Sensor frames, 2 s tick</span></button>
-              <button type="button" data-atl-tab="sensors" aria-pressed="false"><b>LIVE SENSORS</b><span>Channels, thresholds, metrics</span></button>
-              <button type="button" data-atl-tab="architecture" aria-pressed="false"><b>ARCHITECTURE</b><span>Nine layers and cascades</span></button>
-              <button type="button" data-atl-tab="threat" aria-pressed="false"><b>THREAT MODEL</b><span>Controls, CSF, CPG, IEC 62443</span></button>
-              <button type="button" data-atl-tab="program" aria-pressed="false"><b>DEFENSIVE PROGRAM</b><span>Register, ROE, evidence, exercises</span></button>
-              <button type="button" data-atl-tab="operator" aria-pressed="false"><b>OPERATOR</b><span>Decision rights, 30/60/90, funding</span></button>
-              <button type="button" data-atl-tab="espionage" aria-pressed="false"><b>ESPIONAGE LENS</b><span>FBI indicators, claim states</span></button>
-              <button type="button" data-atl-tab="indicators" aria-pressed="false"><b>25 INDICATORS</b><span>Live channel map + prompts</span></button>
-              <button type="button" data-atl-tab="research" aria-pressed="false"><b>RESEARCH PLAN</b><span>W1&ndash;W10, workarounds, verification</span></button>
-              <button type="button" data-atl-tab="coverage" aria-pressed="false"><b>COVERAGE PROOF</b><span>Every prompt item and its status</span></button>
-              <button type="button" data-atl-tab="evidence" aria-pressed="false"><b>EVIDENCE AUDIT</b><span>Claim ladder, withheld claims, limits</span></button>
-              <button type="button" data-atl-tab="sources" aria-pressed="false"><b>SOURCES</b><span>Official, trade and policy links</span></button>
-            </nav>
-            <p class="atl-tab-note" id="atl-tab-note">LIVE REGISTER: sensor frames pushed over server-sent events every 2 seconds. The live count is derived from the UTC clock for today. Every row opens its verified dossier below.</p>
+            <div class="atl-tabs" id="atl-tabs" role="tablist" aria-label="Airport security plan views">
+              <button type="button" role="tab" id="atl-tab-register" aria-controls="atl-panel-register" aria-selected="true" tabindex="0" data-atl-tab="register" class="is-active"><b>LIVE REGISTER</b><span>Sensor frames, 2 s tick</span></button>
+              <button type="button" role="tab" id="atl-tab-sensors" aria-controls="atl-panel-sensors" aria-selected="false" tabindex="-1" data-atl-tab="sensors"><b>LIVE SENSORS</b><span>Channels, thresholds, metrics</span></button>
+              <button type="button" role="tab" id="atl-tab-architecture" aria-controls="atl-panel-architecture" aria-selected="false" tabindex="-1" data-atl-tab="architecture"><b>ARCHITECTURE</b><span>Nine layers and cascades</span></button>
+              <button type="button" role="tab" id="atl-tab-threat" aria-controls="atl-panel-threat" aria-selected="false" tabindex="-1" data-atl-tab="threat"><b>THREAT MODEL</b><span>Controls, CSF, CPG, IEC 62443</span></button>
+              <button type="button" role="tab" id="atl-tab-program" aria-controls="atl-panel-program" aria-selected="false" tabindex="-1" data-atl-tab="program"><b>DEFENSIVE PROGRAM</b><span>Register, ROE, evidence, exercises</span></button>
+              <button type="button" role="tab" id="atl-tab-operator" aria-controls="atl-panel-operator" aria-selected="false" tabindex="-1" data-atl-tab="operator"><b>OPERATOR</b><span>Decision rights, 30/60/90, funding</span></button>
+              <button type="button" role="tab" id="atl-tab-espionage" aria-controls="atl-panel-espionage" aria-selected="false" tabindex="-1" data-atl-tab="espionage"><b>ESPIONAGE LENS</b><span>FBI indicators, claim states</span></button>
+              <button type="button" role="tab" id="atl-tab-indicators" aria-controls="atl-panel-indicators" aria-selected="false" tabindex="-1" data-atl-tab="indicators"><b>25 INDICATORS</b><span>Live channel map + prompts</span></button>
+              <button type="button" role="tab" id="atl-tab-research" aria-controls="atl-panel-research" aria-selected="false" tabindex="-1" data-atl-tab="research"><b>RESEARCH PLAN</b><span>W1&ndash;W10, workarounds, verification</span></button>
+              <button type="button" role="tab" id="atl-tab-coverage" aria-controls="atl-panel-coverage" aria-selected="false" tabindex="-1" data-atl-tab="coverage"><b>COVERAGE PROOF</b><span>Every prompt item and its status</span></button>
+              <button type="button" role="tab" id="atl-tab-evidence" aria-controls="atl-panel-evidence" aria-selected="false" tabindex="-1" data-atl-tab="evidence"><b>EVIDENCE AUDIT</b><span>Claim ladder, withheld claims, limits</span></button>
+              <button type="button" role="tab" id="atl-tab-sources" aria-controls="atl-panel-sources" aria-selected="false" tabindex="-1" data-atl-tab="sources"><b>SOURCES</b><span>Official, trade and policy links</span></button>
+            </div>
+            <p class="atl-tab-note" id="atl-tab-note">LIVE REGISTER: sensor frames pushed over server-sent events every 2 seconds. The live count is continuous from the plane's fixed UTC epoch and does not reset at 00:00 UTC. Every row opens its verified dossier below.</p>
           </div>
 
-          <section class="panel" id="atl-panel-register">
+          <section class="panel" id="atl-panel-register" role="tabpanel" aria-labelledby="atl-tab-register">
             <div class="panel-heading">
               <div><div class="eyebrow">01 / ATL LIVE SENSOR REGISTER &middot; SSE + POLLING FALLBACK</div><h2>Live sensor frames, updated in real time</h2></div>
               <span class="panel-period" id="atl-stream" aria-live="polite">AWAITING LIVE PLANE</span>
             </div>
-            <p class="live-monitor-note">The server emits a new frame every 2 seconds over server-sent events. The frame id uses today's UTC date and the day's sweep number. Rows append at the bottom without moving your page; <b>Pause stream</b> stops the table from moving. Each frame carries the swept layer, the swept indicator, the measured channel state, the real sensor readings, and the chain/seal result. Frames marked <b>NOT_MEASURED</b> mean the swept indicator has no live sensor in this deployment and say why. No ATL system is observed.</p>
+            <p class="live-monitor-note">The server emits a new frame every 2 seconds over server-sent events. The frame id uses today's UTC date and the continuous sweep number. Rows append at the bottom without moving your page; <b>Pause stream</b> freezes the register, counters and sensor panel completely until you resume. Each frame carries the swept layer, the swept indicator, the measured channel state, the real sensor readings, and the chain/seal result. Frames marked <b>NOT_MEASURED</b> mean the swept indicator has no live sensor in this deployment and say why. No ATL system is observed.</p>
             <div class="mesh-controls gf-controls atl-controls">
               <input id="atl-search" type="search" placeholder="Filter by frame id, time, layer, indicator, channel or state" aria-label="Filter ATL live frames">
               <select id="atl-layer-filter" aria-label="Filter by layer"><option value="ALL">All layers</option></select>
@@ -147,7 +147,7 @@
             </div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-sensors" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-sensors" role="tabpanel" aria-labelledby="atl-tab-sensors" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">02 / LIVE SENSOR PLANE &middot; ENGINEERING SPECIFICATION</div><h2>What is measured, how, and at what threshold</h2></div>
               <span class="panel-period">2 s TICK &middot; SSE &middot; SIGNED</span>
@@ -155,7 +155,7 @@
             <div id="atl-sensors" class="atl-sensors"><div class="chain-empty">Loading the live sensor specification&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-architecture" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-architecture" role="tabpanel" aria-labelledby="atl-tab-architecture" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">03 / SYSTEM-OF-SYSTEMS ARCHITECTURE</div><h2>Nine layers, their components, cascades and live coverage</h2></div>
               <span class="panel-period">COMPONENT-CLASS LEVEL</span>
@@ -163,7 +163,7 @@
             <div id="atl-architecture" class="atl-architecture"><div class="chain-empty">Loading the architecture model&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-threat" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-threat" role="tabpanel" aria-labelledby="atl-tab-threat" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">04 / DEFENSIVE THREAT MODEL &amp; CONTROL MAPPING</div><h2>Adversary interest, control, evidence</h2></div>
               <span class="panel-period">NIST CSF 2.0 &middot; CISA CPG &middot; IEC 62443-3-3</span>
@@ -171,7 +171,7 @@
             <div id="atl-threat" class="atl-threat"><div class="chain-empty">Loading the defensive threat model&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-program" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-program" role="tabpanel" aria-labelledby="atl-tab-program" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">05 / DEFENSIVE PROGRAM &mdash; CONTINUATIONS I &amp; II</div><h2>Register, ROE, evidence, exercises, suppliers, calendar</h2></div>
               <span class="panel-period">DOCUMENTED AS REQUIREMENT</span>
@@ -179,7 +179,7 @@
             <div id="atl-program" class="atl-program"><div class="chain-empty">Loading the defensive program&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-operator" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-operator" role="tabpanel" aria-labelledby="atl-tab-operator" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">06 / OPERATOR SIDE &mdash; STANDING UP THE PROGRAM</div><h2>Who at ATL does what, with what authority</h2></div>
               <span class="panel-period">OPERATOR DECISION</span>
@@ -187,7 +187,7 @@
             <div id="atl-operator" class="atl-operator"><div class="chain-empty">Loading the operator model&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-espionage" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-espionage" role="tabpanel" aria-labelledby="atl-tab-espionage" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">07 / ESPIONAGE LENS &middot; DEFENSIVE COUNTERINTELLIGENCE</div><h2>ATL-specific espionage context, bounded and non-collecting</h2></div>
               <span class="panel-period">LIVE CHANNELS + QUALITATIVE PROMPTS</span>
@@ -195,7 +195,7 @@
             <div id="atl-espionage" class="atl-espionage"><div class="chain-empty">Loading the espionage lens&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-indicators" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-indicators" role="tabpanel" aria-labelledby="atl-tab-indicators" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">08 / 25 FBI-ANCHORED ESPIONAGE INDICATORS</div><h2>Qualitative prompts with the live channel map</h2></div>
               <span class="panel-period">2 MEASURED &middot; 23 NOT_MEASURED</span>
@@ -204,7 +204,7 @@
             <div id="atl-indicators" class="atl-indicators"><div class="chain-empty">Loading the 25 indicator prompts&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-research" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-research" role="tabpanel" aria-labelledby="atl-tab-research" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">09 / POST-DOCTORATE RESEARCH PLAN &amp; WORKAROUNDS</div><h2>W1&ndash;W10 and the build-time verification log</h2></div>
               <span class="panel-period">PUBLIC SOURCES ONLY</span>
@@ -212,7 +212,7 @@
             <div id="atl-research" class="atl-research"><div class="chain-empty">Loading the research plan and verification log&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-coverage" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-coverage" role="tabpanel" aria-labelledby="atl-tab-coverage" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">10 / PROMPT COVERAGE PROOF</div><h2>Every item in the request, mapped to this tab and its status</h2></div>
               <span class="panel-period">AUDIT TRAIL</span>
@@ -220,7 +220,7 @@
             <div id="atl-coverage-proof" class="atl-coverage-proof"><div class="chain-empty">Loading the prompt coverage table&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-evidence" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-evidence" role="tabpanel" aria-labelledby="atl-tab-evidence" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">11 / EVIDENCE AUDIT PROTOCOL</div><h2>Claim ladder, withheld claims, live limits and the non-public lane</h2></div>
               <span class="panel-period">BOUNDED</span>
@@ -228,7 +228,7 @@
             <div id="atl-evidence" class="atl-evidence"><div class="chain-empty">Loading the evidence-audit controls&hellip;</div></div>
           </section>
 
-          <section class="panel atl-subpanel" id="atl-panel-sources" hidden>
+          <section class="panel atl-subpanel" id="atl-panel-sources" role="tabpanel" aria-labelledby="atl-tab-sources" hidden>
             <div class="panel-heading">
               <div><div class="eyebrow">12 / SOURCE AUTHORITY</div><h2>Official, trade and policy links</h2></div>
               <span class="panel-period">PUBLISHED DOCUMENTS</span>

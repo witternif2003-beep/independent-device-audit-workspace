@@ -12,7 +12,7 @@ const ATL_LIVE_POLL_MS = 5000;
 const ATL_LIVE_MAX_ROWS = 200;
 const ATL_BATCH_SIZE = 25;
 const ATL_TABS = {
-  register: "LIVE REGISTER: sensor frames pushed over server-sent events every 2 seconds, with a 5-second polling fallback. The live record count is derived from the UTC clock for today and resets at 00:00 UTC. Every row opens its verified frame dossier below. Rows marked NOT_MEASURED have no live sensor and say why.",
+  register: "LIVE REGISTER: sensor frames pushed over server-sent events every 2 seconds, with a 5-second polling fallback. The live record count is a continuous UTC sweep count from the plane's fixed epoch and does not reset at 00:00 UTC; the 25-indicator sweep continues from the same count. Every row opens its verified frame dossier below. Rows marked NOT_MEASURED have no live sensor and say why.",
   sensors: "LIVE SENSORS: the engineering specification of the live plane — measured channels, thresholds, real alert rules, process/source/catalogue/chain sensor readings, the 25-indicator channel map and what is deliberately not measured. ATL operational systems are not observed.",
   architecture: "ARCHITECTURE: the nine component-class layers L0-L8, their public components with confidence grades, the live-channel state of each layer, the cross-layer dependency model, the accounting matrix, planned deltas and the UNRESOLVED list. No device locations, coverage maps or setpoints.",
   threat: "THREAT MODEL: actor classes, the layer-by-layer adversary interest and control mapping, CISA Cross-Sector CPGs, IEC 62443-3-3 requirements, NIST CSF 2.0 rollup and the ranked remediation roadmap. Controls are named; they are not asserted to be operating.",
@@ -35,6 +35,10 @@ state.atl = {
   indicator: "ALL",
   status: "ALL",
   paused: false,
+  heldFrames: 0,
+  scrolling: false,
+  pendingLive: false,
+  rendered: false,
   loading: false,
   started: false,
   source: "CONNECTING",
@@ -71,7 +75,7 @@ function atlPad(value, width) {
 }
 
 function atlValidFrameId(id) {
-  return /^ATL-LIVE-\d{8}-\d{5}$/.test(String(id ?? "").toUpperCase());
+  return /^ATL-LIVE-\d{8}-\d{5,}$/.test(String(id ?? "").toUpperCase());
 }
 
 function atlFromLocation() {
@@ -161,7 +165,7 @@ function atlRowHtml(frame) {
     <span class="gir-id">${esc(frame.id)} <em class="atl-layer-tag">${esc(frame.layer.id)} &middot; ${esc(frame.layer.short)}</em></span>
     <span class="gir-term">${esc(frame.indicator.code)} &mdash; ${esc(frame.indicator.name)}</span>
     <span class="gir-meta">${atlStateBadge(m.state)} <b>${esc(m.channel ?? "NOT_MEASURED")}</b> &middot; ${esc(m.detail ?? "")}${alerts}</span>
-    <span class="gir-meta atl-row-status"><span class="badge is-class">LIVE FRAME</span> ${esc(atlClock(frame.at))} &middot; seq today <b>${esc(frame.seq_today)}</b> &middot; lag ${esc(atlNum(proc.loop_lag_ms))} ms &middot; CPU ${esc(atlNum(proc.cpu_pct))}% &middot; sources ${esc(src.live_count ?? "—")}/${esc(src.total ?? "—")} &middot; chain <code>${esc(String(chain.digest ?? "").slice(0, 12))}</code> ${chain.chain_ok ? "OK" : "FAIL"}</span>
+    <span class="gir-meta atl-row-status"><span class="badge is-class">LIVE FRAME</span> ${esc(atlClock(frame.at))} &middot; seq <b>${esc(frame.seq_today)}</b> &middot; lag ${esc(atlNum(proc.loop_lag_ms))} ms &middot; CPU ${esc(atlNum(proc.cpu_pct))}% &middot; sources ${esc(src.live_count ?? "—")}/${esc(src.total ?? "—")} &middot; chain <code>${esc(String(chain.digest ?? "").slice(0, 12))}</code> ${chain.chain_ok ? "OK" : "FAIL"}</span>
   </button>`;
 }
 
@@ -174,6 +178,8 @@ function atlRowsEmpty() {
 /* Reader stability: live updates in this tab must not move what the
  * reader is looking at. Shifts above the reading line are cancelled
  * with a scroll correction, and an active text selection is kept. */
+let atlScrollAdjustUntil = 0;
+let atlScrollTimer = null;
 const ATL_ANCHOR_SELECTOR = "h2, h3, h4, p, li, tr, .atl-row, .atl-research-card, .atl-callout, .atl-chip-row, .chain-empty, .atl-ticker-cell, .atl-dossier-head";
 
 function atlFiltersActive() {
@@ -249,7 +255,10 @@ function atlRestoreAnchor(anchors) {
     const rect = node.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
     const delta = rect.top + window.scrollY - anchor.topDoc;
-    if (Math.abs(delta) > 0.5) window.scrollBy(0, delta);
+    if (Math.abs(delta) > 0.5) {
+      atlScrollAdjustUntil = performance.now() + 250;
+      window.scrollBy(0, delta);
+    }
     return;
   }
 }
@@ -274,6 +283,7 @@ function atlTrimRows(list, limit = ATL_LIVE_MAX_ROWS) {
 }
 
 function atlRenderRows() {
+  state.atl.rendered = true;
   const target = $("atl-index");
   if (!target) return;
   const visible = atlFilteredFrames();
@@ -325,7 +335,7 @@ function atlSyncRows() {
       atlRenderRows();
       return;
     }
-    atlTrimRows(list);
+    atlKeepPlace(() => atlTrimRows(list));
     return;
   }
   const isPrefix = existing.every((id, index) => id === wanted[index]);
@@ -347,7 +357,7 @@ function atlCoverageText() {
   const layers = new Set(frames.map((frame) => frame.layer?.id)).size;
   const indicators = new Set(frames.map((frame) => frame.indicator?.code)).size;
   const measured = frames.filter((frame) => frame.measurement?.measured).length;
-  return `${layers} of 9 layers and ${indicators} of 25 indicators are represented in the ${frames.length}-frame window. ${measured} of ${frames.length} frames were swept on a measured channel; the rest are NOT_MEASURED with the reason in each row. The live counter today is ${state.atl.live.seq_today}; the plane has no ceiling.`;
+  return `${layers} of 9 layers and ${indicators} of 25 indicators are represented in the ${frames.length}-frame window. ${measured} of ${frames.length} frames were swept on a measured channel; the rest are NOT_MEASURED with the reason in each row. The live counter is ${state.atl.live.seq_today}; it is continuous from the plane's fixed epoch and the plane has no ceiling.`;
 }
 
 function atlSourceLabel() {
@@ -369,21 +379,30 @@ function atlRenderMetrics() {
   if (exportButton) exportButton.disabled = frames.length === 0;
   const batchButton = $("atl-batch-download");
   if (batchButton) batchButton.disabled = frames.length === 0;
+  const date = live.report_date || "TODAY";
+  atlText("atl-report-date", date);
+  atlText("atl-report-date-side", date);
+  atlText("atl-report-batch-side", `PREVIEW ONLY · NOT DEPLOYED · LIVE ${live.seq_today}`);
+  atlText("atl-sse-state", atlSourceLabel());
+  atlText("atl-live-tag", state.atl.source === "LIVE" ? "LIVE" : atlSourceLabel());
+  atlText("atl-coverage", atlCoverageText());
+  if (!state.atl.selected) atlText("atl-gate-state", live.chain_ok === false ? "CHAIN ALERT" : live.chain_ok ? "CHAIN VERIFIED" : state.atl.gate);
+  atlRenderStatus();
+}
+
+function atlRenderStatus() {
+  const live = state.atl.live;
+  const frames = state.atl.frames;
+  const held = state.atl.heldFrames > 0 ? ` · ${state.atl.heldFrames} NEW FRAME${state.atl.heldFrames === 1 ? "" : "S"} HELD` : "";
   const pause = $("atl-pause");
   if (pause) {
     pause.textContent = state.atl.paused ? "Resume stream" : "Pause stream";
     pause.setAttribute("aria-pressed", String(state.atl.paused));
   }
-  atlText("atl-stream", `${state.atl.paused ? "PAUSED" : "STREAMING"} · ${frames.length} FRAMES IN WINDOW · ${live.seq_today} TODAY · ${atlSourceLabel()}`);
-  const date = live.report_date || "TODAY";
-  atlText("atl-report-date", date);
-  atlText("atl-report-date-side", date);
-  atlText("atl-report-batch-side", `PREVIEW ONLY · NOT DEPLOYED · LIVE ${live.seq_today} TODAY`);
-  atlText("atl-live-check", state.atl.paused ? "STREAM PAUSED BY READER" : `LIVE · SSE · 2 s TICK · ${live.tick_ms} ms`);
-  atlText("atl-sse-state", atlSourceLabel());
-  atlText("atl-live-tag", state.atl.source === "LIVE" ? "LIVE" : atlSourceLabel());
-  atlText("atl-coverage", atlCoverageText());
-  if (!state.atl.selected) atlText("atl-gate-state", live.chain_ok === false ? "CHAIN ALERT" : live.chain_ok ? "CHAIN VERIFIED" : state.atl.gate);
+  atlText("atl-stream", state.atl.paused
+    ? `PAUSED · ${frames.length} FRAMES IN WINDOW${held} · ${live.seq_today} LIVE`
+    : `STREAMING · ${frames.length} FRAMES IN WINDOW · ${live.seq_today} LIVE · ${atlSourceLabel()}`);
+  atlText("atl-live-check", state.atl.paused ? `STREAM PAUSED BY READER${held}` : `LIVE · SSE · 2 s TICK · ${live.tick_ms} ms`);
 }
 
 function atlTickerHtml() {
@@ -445,7 +464,8 @@ function atlSetTab(tab) {
   for (const button of document.querySelectorAll("#atl-tabs [data-atl-tab]")) {
     const active = button.dataset.atlTab === next;
     button.classList.toggle("is-active", active);
-    button.setAttribute("aria-pressed", String(active));
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
   }
   const register = $("atl-panel-register");
   if (register) register.hidden = next !== "register";
@@ -580,6 +600,15 @@ function atlApplySummary(payload) {
 
 function atlApplySnapshot(payload) {
   if (!payload || typeof payload !== "object") return;
+  /* While paused the visible tab is frozen: no rows, counters, ticker or
+   * sensor panel change. Only the held-frame count is updated. */
+  if (state.atl.paused && state.atl.rendered) {
+    if (Number.isFinite(payload.seq_today) && payload.seq_today > state.atl.live.seq_today) {
+      state.atl.heldFrames = payload.seq_today - state.atl.live.seq_today;
+      atlRenderStatus();
+    }
+    return;
+  }
   state.atl.live = { ...state.atl.live };
   if (payload.architecture && payload.indicators) {
     state.atl.meta = { ...(state.atl.meta ?? {}), ...payload };
@@ -592,20 +621,31 @@ function atlApplySnapshot(payload) {
     state.atl.frames = payload.frames.slice(-ATL_LIVE_MAX_ROWS);
     state.atl.lastFrame = state.atl.frames[state.atl.frames.length - 1];
   }
+  if (state.atl.rendered) state.atl.heldFrames = 0;
+  if (state.atl.scrolling && state.atl.rendered) {
+    state.atl.pendingLive = true;
+    return;
+  }
   atlSyncRows();
+  state.atl.rendered = true;
   atlRenderMetrics();
   atlRenderTicker();
   atlRenderMetaPanels();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
-function atlAppendFrame(frame) {
+function atlStoreFrame(frame) {
   if (!frame || !frame.id) return;
   const frames = state.atl.frames;
-  if (frames.some((row) => row.id === frame.id)) return;
-  frames.push(frame);
-  if (frames.length > ATL_LIVE_MAX_ROWS) frames.splice(0, frames.length - ATL_LIVE_MAX_ROWS);
+  if (!frames.some((row) => row.id === frame.id)) {
+    frames.push(frame);
+    if (frames.length > ATL_LIVE_MAX_ROWS) frames.splice(0, frames.length - ATL_LIVE_MAX_ROWS);
+  }
   state.atl.lastFrame = frame;
+}
+
+function atlPaintFrame(frame) {
+  if (!frame || !frame.id) return;
   const target = $("atl-index");
   const list = target?.querySelector(".atl-rows");
   if (list && !atlFiltersActive()) {
@@ -619,26 +659,39 @@ function atlAppendFrame(frame) {
   } else {
     atlRenderRows();
   }
+  atlRenderMetrics();
+  atlRenderTicker();
+  if (state.atl.tab === "sensors") atlRenderSensors();
+}
+
+function atlFlushLive() {
+  if (!state.atl.rendered || state.atl.paused) return;
+  state.atl.pendingLive = false;
+  atlSyncRows();
+  atlRenderMetrics();
+  atlRenderTicker();
+  if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
 function atlApplyFrame(frame, summary) {
   if (!frame) return;
+  if (state.atl.paused) {
+    if (Number.isFinite(frame.seq_today) && frame.seq_today > state.atl.live.seq_today) {
+      state.atl.heldFrames = frame.seq_today - state.atl.live.seq_today;
+      atlRenderStatus();
+    }
+    return;
+  }
   if (summary) atlApplySummary(summary);
   if (frame.sensors?.public_sources) {
     state.atl.live.source_health = { ...state.atl.live.source_health, ...frame.sensors.public_sources };
   }
-  if (state.atl.paused) {
-    const newest = state.atl.frames[state.atl.frames.length - 1];
-    state.atl.lastFrame = frame;
-    if (newest && frame.seq_today > newest.seq_today && frame.id !== newest.id) {
-      atlText("atl-pause-note", "");
-    }
-  } else {
-    atlAppendFrame(frame);
+  atlStoreFrame(frame);
+  if (state.atl.scrolling && state.atl.rendered) {
+    state.atl.pendingLive = true;
+    return;
   }
-  atlRenderMetrics();
-  atlRenderTicker();
-  if (state.atl.tab === "sensors") atlRenderSensors();
+  atlPaintFrame(frame);
 }
 
 async function atlFetchSnapshot() {
@@ -1013,7 +1066,7 @@ function atlDossierHtml(payload) {
       <div>
         <div class="atl-dossier-mark">UNCLASSIFIED // LIVE SENSOR TELEMETRY // COMPONENT-CLASS ONLY // ATL SYSTEMS NOT OBSERVED // NOT FOR OPERATIONAL USE</div>
         <h3>${esc(payload.id)} — ${esc(sweep.code)} ${esc(sweep.name)}</h3>
-        <p class="atl-dossier-sub">${esc(layer.id)} ${esc(layer.name)} &middot; captured ${esc(atlClock(frame.at))} on ${esc(payload.report_date)} &middot; live sweep ${esc(frame.seq_today)} today &middot; tick ${esc(frame.tick_ms)} ms</p>
+        <p class="atl-dossier-sub">${esc(layer.id)} ${esc(layer.name)} &middot; captured ${esc(atlClock(frame.at))} on ${esc(payload.report_date)} &middot; live sweep ${esc(frame.seq_today)} &middot; tick ${esc(frame.tick_ms)} ms</p>
       </div>
       <span class="atl-dossier-tag">${esc(m.state ?? "NOT_MEASURED")}</span>
     </header>
@@ -1022,7 +1075,7 @@ function atlDossierHtml(payload) {
       <h4 id="atl-sec-1">1. Live measurement on this tick</h4>
       <p class="dossier-p">${esc(m.detail ?? "")}</p>
       ${atlTable(["FIELD", "VALUE"], [
-        ["Frame", `<b>${esc(frame.id)}</b> (slot ${esc(frame.slot)}, UTC day sweep ${esc(frame.seq_today)})`],
+        ["Frame", `<b>${esc(frame.id)}</b> (slot ${esc(frame.slot)}, continuous UTC sweep ${esc(frame.seq_today)})`],
         ["Captured at", `${esc(frame.at)} (${esc(atlClock(frame.at))})`],
         ["Swept layer", `${esc(layer.id)} — ${esc(layer.name)}`],
         ["Swept indicator", `${esc(sweep.code)} — ${esc(sweep.name)} (${esc(sweep.category)})`],
@@ -1152,13 +1205,18 @@ document.addEventListener("click", (event) => {
   }
   if (event.target.closest("#atl-next-batch")) {
     state.atl.paused = false;
+    state.atl.heldFrames = 0;
+    state.atl.pendingLive = false;
+    atlRenderStatus();
     atlLoadSnapshot(true);
     return;
   }
   if (event.target.closest("#atl-pause")) {
     state.atl.paused = !state.atl.paused;
+    state.atl.heldFrames = 0;
+    state.atl.pendingLive = false;
+    atlRenderStatus();
     if (!state.atl.paused) atlLoadSnapshot(true);
-    atlRenderMetrics();
     return;
   }
   const viewButton = event.target.closest("[data-view]");
@@ -1190,6 +1248,39 @@ $("atl-permalink")?.addEventListener("focus", (event) => {
   event.target.select();
   event.target.scrollLeft = 0;
 });
+
+/* WAI-ARIA tabs: arrow keys, Home and End move between the twelve views. */
+$("atl-tabs")?.addEventListener("keydown", (event) => {
+  const button = event.target.closest("[data-atl-tab]");
+  if (!button) return;
+  const buttons = [...document.querySelectorAll("#atl-tabs [data-atl-tab]")];
+  const index = buttons.indexOf(button);
+  if (index < 0) return;
+  let next = null;
+  if (event.key === "ArrowRight" || event.key === "ArrowDown") next = buttons[(index + 1) % buttons.length];
+  else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = buttons[(index - 1 + buttons.length) % buttons.length];
+  else if (event.key === "Home") next = buttons[0];
+  else if (event.key === "End") next = buttons[buttons.length - 1];
+  if (!next) return;
+  event.preventDefault();
+  atlSetTab(next.dataset.atlTab);
+  next.focus();
+  if (!state.atl.started) atlStart();
+});
+
+/* While the reader scrolls this tab, live rows and panels wait. They are
+ * applied once scrolling settles, with the reading position anchored. */
+window.addEventListener("scroll", () => {
+  if (performance.now() < atlScrollAdjustUntil) return;
+  const view = $("view-atl");
+  if (!view || view.hidden || view.offsetParent === null) return;
+  state.atl.scrolling = true;
+  window.clearTimeout(atlScrollTimer);
+  atlScrollTimer = window.setTimeout(() => {
+    state.atl.scrolling = false;
+    if (state.atl.pendingLive) atlFlushLive();
+  }, 400);
+}, { passive: true });
 
 const pendingAtl = atlFromLocation();
 if (pendingAtl) {

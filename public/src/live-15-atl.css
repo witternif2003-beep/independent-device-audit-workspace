@@ -53,6 +53,11 @@
 #view-atl {
   overflow-anchor: none;
 }
+#view-atl .atl-tabs button:focus-visible,
+#view-atl .atl-row:focus-visible {
+  outline: 2px solid var(--gf-navy, #26304f);
+  outline-offset: 2px;
+}
 #view-atl .atl-sensors,
 #view-atl .atl-sensors .dossier-table-wrap,
 #view-atl .atl-dossier-body,
