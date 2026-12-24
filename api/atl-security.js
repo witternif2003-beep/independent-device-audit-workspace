@@ -1,7 +1,6 @@
 import { atlMeta, ATL_VERSION } from "../lib/omega/atl-security.mjs";
-import { liveSnapshot, liveDossier, streamLive, ATL_LIVE_VERSION, ATL_LIVE_NOTE } from "../lib/omega/atl-live.mjs";
+import { liveSnapshot, liveDossier, streamLive, warmPlane, ATL_LIVE_VERSION, ATL_LIVE_NOTE } from "../lib/omega/atl-live.mjs";
 import { sendJson, methodNotAllowed } from "../lib/omega/http.mjs";
-import { warmPublicFeeds } from "../lib/omega/atl-lawful-coverage.mjs";
 
 export const config = { runtime: "nodejs" };
 
@@ -45,7 +44,7 @@ export default async function handler(request, response) {
     }
 
     const limit = Math.max(1, Math.min(200, Math.floor(Number(url.searchParams.get("limit") ?? "60") || 60)));
-    await warmPublicFeeds(2500);
+    await warmPlane(5500);
     const snapshot = liveSnapshot(limit);
     const meta = atlMeta();
     return sendJson(response, 200, {
