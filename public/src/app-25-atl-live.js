@@ -19,7 +19,7 @@ const ATL_TABS = {
   program: "DEFENSIVE PROGRAM: the remediation tracking register, rules of engagement, evidence artifact catalog, metric definitions, governance cadence, twelve tabletop scenarios, playbooks, training, supplier assurance, audit calendar, crisis-comms OPSEC and program health indicators. Statuses remain DOCUMENTED as requirement.",
   operator: "OPERATOR SIDE: who at ATL does what, decision rights, the first 30/60/90 days, organisational structure, funding path, what cannot be delegated, realistic constraints and the single-page action list. No owner has been named; this is a proposal.",
   espionage: "ESPIONAGE LENS: the ATL-specific defensive counterintelligence view, the claim ladder, claims withheld, the reverse-engineering scope (defensive artifact analysis only), and what an adversary is assumed to already know versus what controls must deny.",
-  indicators: "25 INDICATORS: the FBI-anchored counterintelligence indicator set with a live channel map. All 25 rows are auto-provisioned from published source authority with derived technique, threshold, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. M04 and M11 also have operational channels. No ATL operational or behavioral data is collected. No standardized public FBI numeric score exists; presence is not proof of wrongdoing.",
+  indicators: "25 INDICATORS: the FBI-anchored counterintelligence indicator set with a live channel map and comprehensive documentation for every anomaly. All 25 rows are auto-provisioned from published source authority with derived technique, threshold, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. Every anomaly also has a documentation block: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but NOT observed or collected. M04 and M11 also have operational channels. No standardized public FBI numeric score exists; presence is not proof of wrongdoing.",
   research: "RESEARCH PLAN: W1-W12 — primary documents, procurement records, vendor case studies, trade-press triangulation, FOIA, explicit non-pursuit, live sensor onboarding, baseline statistics, key ceremony, stream transport, all-25 source-authority auto-provisioning and the workaround for blocked, moved or stale authority endpoints — plus the verification log (V01-V07) and its limits.",
   coverage: "COVERAGE PROOF: every item from the request mapped to the place in this tab that handles it and the status found. An item is COVERED, BOUNDED, PARTIAL or explicitly withheld. Nothing is silently dropped.",
   evidence: "EVIDENCE AUDIT: the claim ladder, the claims withheld, the live-plane limits, the non-public lane, the marking rule, the UNRESOLVED list and the exact limits of this dossier. Evidence-audit mode exposes the audit trail; it does not grant privileged access.",
@@ -171,8 +171,13 @@ function atlRefreshIndicatorsPanel() {
   if (!meta || !node || typeof atlIndicatorsHtml !== "function") return;
   const html = atlIndicatorsHtml(meta);
   if (node.innerHTML === html) return;
+  const openDocs = [...node.querySelectorAll("details[data-atl-doc][open]")].map((item) => item.dataset.atlDoc);
   atlKeepPlace(() => {
     node.innerHTML = html;
+    for (const code of openDocs) {
+      const detail = node.querySelector(`details[data-atl-doc="${code}"]`);
+      if (detail) detail.open = true;
+    }
     node.dataset.rendered = "1";
   });
 }
@@ -1007,7 +1012,7 @@ function atlDownloadBatch() {
       },
       live_channels: meta.live_channels ?? [],
       frames,
-      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. ATL operational systems and behavioral data are NOT observed or collected.",
+      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
     });
     atlStatusMessage(`Downloaded batch of ${frames.length} live frames (${first} to ${last}).`);
   } catch (error) {
@@ -1042,7 +1047,7 @@ function atlExportBatch() {
       live_channels: meta.live_channels ?? [],
       indicator_channels: meta.live_channels ?? [],
       frames,
-      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. ATL operational systems and behavioral data are NOT observed or collected.",
+      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
     });
     atlStatusMessage(`Exported the live window — ${frames.length} measured frames, ${live.seq_today} records today.`);
   } catch (error) {
@@ -1066,7 +1071,7 @@ function atlExportDossier() {
       source: new URL(`/api/atl-security?id=${encodeURIComponent(payload.id)}`, window.location.origin).toString(),
     };
     atlDownload(`integrity-desk-${payload.id}-atl-live-dossier.json`, file);
-    atlStatusMessage(`Exported ${payload.id} — measurement, 25 indicator rows, chain, layer, controls, evidence, research and evidence-audit block.`);
+    atlStatusMessage(`Exported ${payload.id} — measurement, 25 indicator rows with comprehensive anomaly documentation, chain, layer, controls, evidence, research and evidence-audit block.`);
   } catch (error) {
     atlStatusMessage(`Export failed: ${error.message}.`);
   }
@@ -1085,10 +1090,76 @@ function atlLiveLimitsHtml(meta) {
     ${atlUl([
       "Measured on this server every 2 s: process CPU, RSS, heap, uptime, event-loop lag; public authority reachability (all registry URLs in the live check, cached 60 s; HTTP 401/403 recorded as access-gated and answered); CISA KEV catalog version, count and digest; FEC round trip, ML-DSA-65 signature and SHA-256 chain link for every frame.",
       "Provisioned from source authority for all 25 indicators: published FBI/DoD/ODNI/CISA/NIST/MITRE sources, derived threshold, technique, metric, control and evidence, and a SHA-256 binding over the authority record. This checks the authority document, not ATL behavior.",
+      "Comprehensive anomaly documentation for all 25: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time window, location class, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but not observed or collected.",
       "Not observed: ATL operational systems (SACS, CCTV, AOC, SCADA, BHS, Plane Train, fuel, tenants).",
       "Not collected: personnel, badge, biometric, HR, email, travel or insider-threat data; device topology, camera coverage, alarm points, VLAN IDs, setpoints, TSA ASP contents.",
       "No NSA system, classified dataset or offensive tool is used or implied. The live plane uses public standards only: FIPS 204 ML-DSA, LDPC FEC, SHA-256, server-sent events, OpenTelemetry-style metrics.",
     ])}`;
+}
+
+const ATL_ANOM_DOC_HTML = new Map();
+
+function atlAnomalyDocHtml(doc) {
+  if (!doc) return "";
+  if (ATL_ANOM_DOC_HTML.has(doc.code)) return ATL_ANOM_DOC_HTML.get(doc.code);
+  const acct = doc.atl_accounting ?? {};
+  const rev = doc.reverse_engineering ?? {};
+  const plain = doc.plain_language ?? {};
+  const time = doc.time ?? {};
+  const loc = doc.location ?? {};
+  const sysRows = (acct.systems ?? []).map((row) => [`<b>${esc(row.id)}</b> ${esc(row.short)}`, esc(row.relevance ?? "INDIRECT"), esc(row.domain ?? "")]);
+  const evidenceRows = (doc.admissible_evidence ?? []).map((row) => [`<b>${esc(row.item)}</b>`, esc(row.basis), esc((row.source_ids ?? []).join(", ")), atlGradeBadge("CANDIDATE — NOT COLLECTED")]);
+  const sourceRows = (doc.sources ?? []).map((row) => [`<b>${esc(row.short)}</b>`, esc(row.title), atlGradeBadge(row.grade), `<a href="${esc(row.url)}" target="_blank" rel="noopener">open</a>`]);
+  const html = `<div class="atl-anom-doc-body" data-atl-anom="${esc(doc.code)}">
+    <div class="atl-callout"><b>DOCUMENTATION STATE:</b> ${esc(doc.documentation_state ?? "")} &middot; doc binding <code>${esc(doc.doc_binding_short ?? "—")}</code></div>
+    ${atlSubhead("Plain-language decode — not decryption", plain.status ?? "")}
+    <p class="atl-lead">${esc(plain.plaintext ?? "")}</p>
+    <p class="dossier-foot">${esc(plain.note ?? "")}</p>
+    ${atlSubhead("FBI basis and metrics", "published authority")}
+    ${atlTable(["FIELD", "VALUE"], [
+      ["FBI indicator", esc(doc.fbi_indicator ?? "—")],
+      ["Metric", esc(doc.fbi_metric ?? "—")],
+      ["Threshold", esc(doc.fbi_threshold ?? "—")],
+      ["Technique", esc(doc.technique ?? "—")],
+      ["Definition", esc(doc.definition ?? "—")],
+    ], "atl-dossier-kv")}
+    ${atlSubhead("Time and location", "component-class only")}
+    ${atlTable(["PROPERTY", "VALUE"], [
+      ["Time window", esc(time.window ?? "—")],
+      ["Cadence", esc(time.cadence ?? "—")],
+      ["Baseline", esc(time.baseline ?? "—")],
+      ["Location class", esc(loc.component_class ?? "—")],
+      ["Detail level", esc(loc.detail_level ?? "—")],
+    ], "atl-dossier-kv")}
+    ${atlSubhead("Methodology", "defensive, authorised operator only")}
+    <ol class="atl-action-list">${(doc.methodology ?? []).map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
+    ${atlSubhead("Reverse engineering of this anomaly", "defensive decode of the published indicator")}
+    ${atlTable(["PROPERTY", "VALUE"], [
+      ["Question", esc(rev.question ?? "—")],
+      ["Observable components", (rev.observable_components ?? []).map((item) => esc(item)).join("<br>")],
+      ["Hypothesis test", esc(rev.hypothesis_test ?? "—")],
+      ["Disconfirming evidence", esc(rev.disconfirming_evidence ?? "—")],
+      ["Control test", esc(rev.control_test ?? "—")],
+    ], "atl-dossier-kv")}
+    <p class="dossier-foot">${esc(rev.scope ?? "")}</p>
+    ${atlSubhead("Admissible evidence from source authority", "candidate evidence classes — not collected")}
+    ${atlTable(["EVIDENCE CLASS", "BASIS", "SOURCES", "STATUS"], evidenceRows, "atl-evidence-table")}
+    <p class="dossier-foot">Admissibility is decided by counsel, not by this desk. Nothing in this table is collected in this tab.</p>
+    ${atlSubhead("ATL accounting — all nine systems", "accounting frame, not an observation feed")}
+    ${atlTable(["ATL LAYER / SYSTEM", "RELEVANCE", "DOMAIN"], sysRows, "atl-accounting-table")}
+    ${atlTable(["ACCOUNTING DIMENSION", "STATUS", "CANDIDATE ITEMS"], [
+      ["Logs", esc(acct.logs?.status ?? "NOT_COLLECTED"), (acct.logs?.candidate_sources ?? []).map((item) => esc(item)).join("<br>")],
+      ["People / roles", esc(acct.people?.status ?? "NOT_COLLECTED"), (acct.people?.role_classes ?? []).map((item) => esc(item)).join("<br>")],
+      ["Behavior prompts", esc(acct.behavior?.status ?? "NOT_OBSERVED"), (acct.behavior?.prompts ?? []).map((item) => esc(item)).join("<br>")],
+      ["ATL systems observed", "<b>false</b>", esc(acct.accounting_rule ?? "")],
+      ["Collection", `<b>${esc(acct.collection ?? "NOT_COLLECTED")}</b>`, esc(doc.systems_note ?? "")],
+    ], "atl-dossier-kv")}
+    ${atlSubhead("Authority sources", "published documents")}
+    ${atlTable(["SOURCE", "TITLE", "GRADE", "LINK"], sourceRows, "atl-sources-table")}
+    <p class="dossier-foot">${esc(doc.limits ?? "")}</p>
+  </div>`;
+  ATL_ANOM_DOC_HTML.set(doc.code, html);
+  return html;
 }
 
 function atlDossierHtml(payload) {
@@ -1170,10 +1241,12 @@ function atlDossierHtml(payload) {
     </section>
 
     <section class="atl-dossier-section">
-      <h4 id="atl-sec-3">3. All 25 FBI-anchored espionage indicators — live channel map</h4>
+      <h4 id="atl-sec-3">3. All 25 FBI-anchored espionage indicators — live channel map and comprehensive documentation</h4>
       <p class="dossier-p">Every dossier applies all 25 qualitative prompts. On this tick, <b>${esc(sweep.code)}</b> was swept and shows ${atlStateBadge(m.state)}. All 25 rows are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 binding; each authority URL is live-checked. M04 (public-source authority integrity) and M11 (audit-chain integrity) also have operational measured channels. No ATL operational or behavioral data is collected. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>
       ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "STATE ON THIS FRAME", "OBSERVATION, THRESHOLD AND CONTROL"], indicatorRows, "atl-indicator-table")}
-      <p class="dossier-foot">No public FBI document publishes a standardized numeric real-time scoring system. Channel states describe the sensor, not a person.</p>
+      ${atlSubhead("Comprehensive anomaly documentation — all 25", "ATL systems, logs, people and behavior accounted for; not observed or collected")}
+      <div class="atl-anom-docs">${(payload.indicator_rows ?? []).map((row) => (row.documentation ? `<details class="atl-anom-detail" data-atl-doc="${esc(row.code)}"><summary><b>${esc(row.code)}</b> ${esc(row.name)} <small>&middot; ${esc(row.documentation.fbi_metric ?? "—")} &middot; ${esc(row.category)}</small></summary>${atlAnomalyDocHtml(row.documentation)}</details>` : "")).join("")}</div>
+      <p class="dossier-foot">No public FBI document publishes a standardized numeric real-time scoring system. Channel states describe the sensor, not a person. Plain-language decode is not decryption; admissible evidence is a candidate class only; ATL systems, logs, people and behavior are not collected.</p>
     </section>
 
     <section class="atl-dossier-section">

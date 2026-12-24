@@ -221,7 +221,15 @@ function atlIndicatorsHtml(meta) {
     <p class="atl-lead">${esc(meta.indicator_note)}</p>
     <div class="atl-callout"><b>LIVE CHANNEL MAP:</b> all ${provisioned.length} of ${channelList.length} indicators are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. ${measured.map((row) => `<b>${esc(row.code)}</b> ${esc(row.channel)}`).join(" and ") || "No operational channel"} also have operational measured channels on this sensor plane every 2 s. A source-authority channel measures document reachability and binding, not ATL behavior.</div>
     ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "ATL COMPONENT-CLASS CONTEXT", "DERIVED DATA AND BINDING", "THRESHOLD AND CONTROL", "SOURCES"], rows, "atl-indicator-table")}
-    <p class="atl-foot">Every dossier applies all 25 rows. All 25 carry a source-authority channel and binding; on a live frame the swept indicator also carries its current reachability state. M04 and M11 add an operational measured channel. No ATL operational or behavioral data is collected. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
+    ${atlSubhead("Comprehensive anomaly documentation — all 25", "ATL systems, logs, people and behavior accounted for; not observed or collected")}
+    <div class="atl-anom-docs">
+      ${meta.indicators.map((ind) => {
+        const doc = channels[ind.code]?.documentation ?? (meta.anomaly_documentation ?? []).find((row) => row.code === ind.code);
+        if (!doc) return "";
+        return `<details class="atl-anom-detail" data-atl-doc="${esc(ind.code)}"><summary><b>${esc(ind.code)}</b> ${esc(ind.name)} <small>&middot; ${esc(doc.fbi_metric ?? ind.metric ?? "—")} &middot; ${esc(ind.category)}</small></summary>${atlAnomalyDocHtml(doc)}</details>`;
+      }).join("")}
+    </div>
+    <p class="atl-foot">Every dossier applies all 25 rows. All 25 carry a source-authority channel and binding; on a live frame the swept indicator also carries its current reachability state. M04 and M11 add an operational measured channel. Each anomaly also carries comprehensive documentation: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering. ATL systems, logs, people and behavior are accounted for but NOT observed or collected, and no evidence is collected here. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
 }
 
 function atlResearchHtml(meta) {
