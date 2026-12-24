@@ -199,7 +199,7 @@ function atlEspionageHtml(meta) {
 }
 
 function atlIndicatorsHtml(meta) {
-  const channelList = meta.live_channels ?? [];
+  const channelList = (meta.live_channels ?? []).map((row) => (typeof atlLiveChannelRow === "function" ? atlLiveChannelRow(row) : row));
   const channels = Object.fromEntries(channelList.map((row) => [row.code, row]));
   const measured = channelList.filter((row) => row.measured);
   const provisioned = channelList.filter((row) => row.provisioned);

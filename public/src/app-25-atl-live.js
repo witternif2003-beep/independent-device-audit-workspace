@@ -142,6 +142,41 @@ function atlStateBadge(value) {
 /* Live register rows and metrics                                    */
 /* ---------------------------------------------------------------- */
 
+function atlLiveChannelRow(row) {
+  const live = state.atl.live;
+  const health = live.source_health ?? {};
+  const healthRows = health.rows ?? [];
+  const sources = row.authority?.sources ?? [];
+  if (row.code === "M11") {
+    const st = live.chain_ok === true ? "MEASURED_OK" : live.chain_ok === false ? "MEASURED_ALERT" : row.state;
+    return { ...row, state: st, authority: { ...row.authority, answer: `${sources.length}/${sources.length} mapped` } };
+  }
+  if (row.code === "M04") {
+    const st = !health.state || health.state === "PENDING" ? "NOT_MEASURED_PENDING" : health.state === "READY" ? "MEASURED_OK" : "MEASURED_ALERT";
+    return { ...row, state: st, authority: { ...row.authority, answer: `${health.live_count ?? 0}/${health.total ?? 0}`, gated: health.gated_count ?? 0 } };
+  }
+  if (!healthRows.length || !sources.length) return row;
+  const matched = sources.map((src) => healthRows.find((item) => item.id === src.id)).filter(Boolean);
+  if (!matched.length) return row;
+  const answered = matched.filter((item) => item.status === "LIVE" || item.status === "ACCESS_GATED").length;
+  const gated = matched.filter((item) => item.status === "ACCESS_GATED").length;
+  const pending = matched.every((item) => item.status === "PENDING");
+  const st = pending ? "SOURCE_AUTHORITY_PENDING" : answered === sources.length ? "AUTHORITY_BOUND_OK" : "AUTHORITY_BOUND_ALERT";
+  return { ...row, state: st, authority: { ...row.authority, answer: `${answered}/${sources.length}`, answered, gated } };
+}
+
+function atlRefreshIndicatorsPanel() {
+  const meta = state.atl.meta;
+  const node = $("atl-indicators");
+  if (!meta || !node || typeof atlIndicatorsHtml !== "function") return;
+  const html = atlIndicatorsHtml(meta);
+  if (node.innerHTML === html) return;
+  atlKeepPlace(() => {
+    node.innerHTML = html;
+    node.dataset.rendered = "1";
+  });
+}
+
 function atlRowHay(frame) {
   return [
     frame.id, frame.at, frame.layer?.id, frame.layer?.name, frame.layer?.short, frame.layer?.domain,
@@ -525,7 +560,7 @@ function atlSensorReadingRows() {
 
 function atlSensorsHtml(meta) {
   const live = state.atl.live;
-  const channels = meta.live_channels ?? [];
+  const channels = (meta.live_channels ?? []).map(atlLiveChannelRow);
   const measured = channels.filter((row) => row.measured);
   const provisioned = channels.filter((row) => row.provisioned);
   const src = live.source_health ?? {};
@@ -648,6 +683,7 @@ function atlApplySnapshot(payload) {
   atlRenderMetrics();
   atlRenderTicker();
   atlRenderMetaPanels();
+  atlRefreshIndicatorsPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -678,6 +714,7 @@ function atlPaintFrame(frame) {
   }
   atlRenderMetrics();
   atlRenderTicker();
+  atlRefreshIndicatorsPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -687,6 +724,7 @@ function atlFlushLive() {
   atlSyncRows();
   atlRenderMetrics();
   atlRenderTicker();
+  atlRefreshIndicatorsPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -1039,7 +1077,7 @@ function atlExportDossier() {
 /* ---------------------------------------------------------------- */
 
 function atlLiveLimitsHtml(meta) {
-  const channels = meta.live_channels ?? [];
+  const channels = (meta.live_channels ?? []).map(atlLiveChannelRow);
   const measured = channels.filter((row) => row.measured);
   const provisioned = channels.filter((row) => row.provisioned);
   return `${atlSubhead("Live sensor plane — scope of the measurements")}
