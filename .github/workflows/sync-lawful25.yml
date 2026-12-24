@@ -1,0 +1,40 @@
+name: sync-lawful25
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch and verify payload
+        run: |
+          set -euo pipefail
+          base="https://atl-lawful25.vercel.app"
+          curl -fsSL "$base/lawful.mjs" -o lib/omega/atl-lawful-coverage.mjs
+          curl -fsSL "$base/live.mjs" -o lib/omega/atl-live.mjs
+          curl -fsSL "$base/security.mjs" -o lib/omega/atl-security.mjs
+          curl -fsSL "$base/api.js" -o api/atl-security.js
+          curl -fsSL "$base/app24.js" -o public/src/app-24.js
+          curl -fsSL "$base/app25.js" -o public/src/app-25-atl-live.js
+          curl -fsSL "$base/index7.html" -o public/src/index-7-atl.html
+          sha256sum -c <<'SUMS'
+          15a7a3a13f1af0095c85e1d42e0eb9527bfbb912b6813e118d83fd30854f35ed  lib/omega/atl-lawful-coverage.mjs
+          47cfe409c3cc759bfaab596a67b25952e5914fe850244df4dce67392ff42266e  lib/omega/atl-live.mjs
+          803c6b122eedbc4d8cc4e609cfe19c168660d1b940256380c6772bfb23f2d258  lib/omega/atl-security.mjs
+          6f5b11fde477b41dea764f2f58a7d67f2179c0cc61dde35dde33aa24d52300d4  api/atl-security.js
+          b4f7da2a1d2106a947e6e3caada6c5ab55cb3357f06d3fa064e001770394f570  public/src/app-24.js
+          c544ccdfc041d80b65e578cd421a4815be2605fd4bad5fff9dfc0da2c1d29301  public/src/app-25-atl-live.js
+          dc27d3d3228da1c008f58ca2709cc878c358fa0854e969e1e5e0e5130fad75b6  public/src/index-7-atl.html
+          SUMS
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib/omega/atl-lawful-coverage.mjs lib/omega/atl-live.mjs lib/omega/atl-security.mjs api/atl-security.js public/src/app-24.js public/src/app-25-atl-live.js public/src/index-7-atl.html
+          git diff --cached --quiet || git commit -m "Add lawful coverage and public-surface sensor plane to tab 12"
+          git push origin main
