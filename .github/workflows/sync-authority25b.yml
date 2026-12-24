@@ -1,0 +1,30 @@
+name: sync-authority25b
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+      - name: Fetch and verify tab 12 client files
+        run: |
+          set -euo pipefail
+          curl -fsSL https://atl-auth25c.vercel.app/app-25-atl-live.js -o public/src/app-25-atl-live.js
+          curl -fsSL https://atl-auth25c.vercel.app/app-24.js -o public/src/app-24.js
+          echo '1367200e8d11efbd54dee764503a6133fa1dfceb48e9539dc24efafb39352090  public/src/app-25-atl-live.js' | sha256sum -c -
+          echo '3ccef70bdc9748c935fe7839cf5a4a65ff835e5794f1dcd82341c362128536ae  public/src/app-24.js' | sha256sum -c -
+      - name: Commit tab 12 client files
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add public/src/app-25-atl-live.js public/src/app-24.js
+          if git diff --cached --quiet; then echo 'No tab 12 changes to commit'; exit 0; fi
+          git commit -m 'Bind channel map panels to live source-health readings'
+          git push origin HEAD:main
