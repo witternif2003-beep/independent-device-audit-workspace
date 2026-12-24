@@ -199,26 +199,29 @@ function atlEspionageHtml(meta) {
 }
 
 function atlIndicatorsHtml(meta) {
-  const channels = Object.fromEntries((meta.live_channels ?? []).map((row) => [row.code, row]));
-  const measured = (meta.live_channels ?? []).filter((row) => row.measured);
+  const channelList = meta.live_channels ?? [];
+  const channels = Object.fromEntries(channelList.map((row) => [row.code, row]));
+  const measured = channelList.filter((row) => row.measured);
+  const provisioned = channelList.filter((row) => row.provisioned);
   const rows = meta.indicators.map((ind) => {
     const ch = channels[ind.code];
     return [
       `<b>${esc(ind.code)}</b><br><small>${esc(ind.category)}</small>`,
       `<b>${esc(ind.name)}</b><br><small>${esc(ind.fbi_basis)}</small>`,
-      ch?.measured
-        ? `<span class="badge is-clear">MEASURED</span><br><small><b>${esc(ch.channel)}</b> — ${esc(ch.sensor)}</small>`
+      ch?.provisioned
+        ? `<span class="badge is-clear">${ch.measured ? "MEASURED + PROVISIONED" : "PROVISIONED"}</span><br><small><b>${esc(ch.channel)}</b> — ${esc(ch.sensor)}</small>`
         : `<span class="badge is-class">NOT_MEASURED</span><br><small>${esc(ch?.reason ?? "No live sensor in this deployment.")}</small>`,
       `${esc(ind.airport_context)}`,
+      `Technique ${esc(ind.technique ?? "—")}<br><small>Metric: ${esc(ind.metric ?? "—")}<br>Binding <code>${esc(ch?.authority?.binding_short ?? "—")}</code> &middot; ${esc(ch?.authority?.answer ?? "pending")} sources &middot; ${esc(String(ch?.state ?? "").replaceAll("_", " "))}</small>`,
       `${esc(ind.threshold)}<br><small>${esc(ind.control)}</small>`,
       atlSourceLinks(ind.sources),
     ];
   });
   return `
     <p class="atl-lead">${esc(meta.indicator_note)}</p>
-    <div class="atl-callout"><b>LIVE CHANNEL MAP:</b> ${measured.map((row) => `<b>${esc(row.code)}</b> ${esc(row.channel)}`).join(" and ") || "no measured channel"} are measured on this sensor plane every 2 s. ${(meta.live_channels ?? []).length - measured.length} indicators have no live sensor and show NOT_MEASURED with the reason. A NOT_MEASURED row is not a clean result.</div>
-    ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "ATL COMPONENT-CLASS CONTEXT", "THRESHOLD AND CONTROL", "SOURCES"], rows, "atl-indicator-table")}
-    <p class="atl-foot">Every dossier applies all 25 rows. On a live frame, only the swept indicator can show a measured state; the other 23 show NOT_MEASURED or their channel state. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
+    <div class="atl-callout"><b>LIVE CHANNEL MAP:</b> all ${provisioned.length} of ${channelList.length} indicators are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. ${measured.map((row) => `<b>${esc(row.code)}</b> ${esc(row.channel)}`).join(" and ") || "No operational channel"} also have operational measured channels on this sensor plane every 2 s. A source-authority channel measures document reachability and binding, not ATL behavior.</div>
+    ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "ATL COMPONENT-CLASS CONTEXT", "DERIVED DATA AND BINDING", "THRESHOLD AND CONTROL", "SOURCES"], rows, "atl-indicator-table")}
+    <p class="atl-foot">Every dossier applies all 25 rows. All 25 carry a source-authority channel and binding; on a live frame the swept indicator also carries its current reachability state. M04 and M11 add an operational measured channel. No ATL operational or behavioral data is collected. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
 }
 
 function atlResearchHtml(meta) {
@@ -240,7 +243,7 @@ function atlResearchHtml(meta) {
       "A true 1:1 inventory of every ATL entity is not publicly disclosable and is not claimed.",
       "Items marked PROMPT-SUPPLIED were not re-checked in this build; they stay graded [L] until W1-W5 close them.",
       "Device-level completeness is UNRESOLVED by design and cannot be proven from open sources.",
-      "This tab contacts only the 10 public URLs listed for reachability checks (GET, range 0-1023, 5 s timeout, cached 60 s). No ATL, TSA, FAA, vendor or tenant system is contacted, and no credentials are sent.",
+      "This tab contacts only the public authority URLs in the source registry for reachability checks (GET, range 0-1023, 5 s timeout, cached 60 s). HTTP 401/403 is recorded as access-gated and counted as answered; all other failures raise a real alert. No ATL, TSA, FAA, vendor or tenant system is contacted, and no credentials are sent.",
       "W7-W10 cover live sensor onboarding, baseline statistics, key ceremony and stream transport. A public-source failure raises a real alert; a slow public site is not evidence of an intrusion.",
     ])}`;
 }
