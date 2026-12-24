@@ -13,14 +13,14 @@ const ATL_LIVE_MAX_ROWS = 200;
 const ATL_BATCH_SIZE = 25;
 const ATL_TABS = {
   register: "LIVE REGISTER: sensor frames pushed over server-sent events every 2 seconds, with a 5-second polling fallback. The live record count is a continuous UTC sweep count from the plane's fixed epoch and does not reset at 00:00 UTC; the 25-indicator sweep continues from the same count. Every row opens its verified frame dossier below. All 25 indicators are auto-provisioned from source authority; M04 and M11 also have operational channels. No ATL system is observed.",
-  sensors: "LIVE SENSORS: the engineering specification of the live plane — measured channels, thresholds, real alert rules, process/source/catalogue/chain sensor readings, the 25-indicator channel map and what is deliberately not measured. ATL operational systems are not observed.",
+  sensors: "LIVE SENSORS: the engineering specification of the live plane — measured channels, thresholds, real alert rules, process/source/catalogue/chain sensor readings, the public-surface feed table with honest FRESH, ACCESS_GATED, UNAVAILABLE and DEGRADED states, the lawful coverage classes A-E, the six authorization-gated feeds (NOT_DEPLOYED), the 25-indicator channel map and what is deliberately not measured. ATL operational systems are not observed.",
   architecture: "ARCHITECTURE: the nine component-class layers L0-L8, their public components with confidence grades, the live-channel state of each layer, the cross-layer dependency model, the accounting matrix, planned deltas and the UNRESOLVED list. No device locations, coverage maps or setpoints.",
   threat: "THREAT MODEL: actor classes, the layer-by-layer adversary interest and control mapping, CISA Cross-Sector CPGs, IEC 62443-3-3 requirements, NIST CSF 2.0 rollup and the ranked remediation roadmap. Controls are named; they are not asserted to be operating.",
   program: "DEFENSIVE PROGRAM: the remediation tracking register, rules of engagement, evidence artifact catalog, metric definitions, governance cadence, twelve tabletop scenarios, playbooks, training, supplier assurance, audit calendar, crisis-comms OPSEC and program health indicators. Statuses remain DOCUMENTED as requirement.",
   operator: "OPERATOR SIDE: who at ATL does what, decision rights, the first 30/60/90 days, organisational structure, funding path, what cannot be delegated, realistic constraints and the single-page action list. No owner has been named; this is a proposal.",
   espionage: "ESPIONAGE LENS: the ATL-specific defensive counterintelligence view, the claim ladder, claims withheld, the reverse-engineering scope (defensive artifact analysis only), and what an adversary is assumed to already know versus what controls must deny.",
-  indicators: "25 INDICATORS: the FBI-anchored counterintelligence indicator set with a live channel map and comprehensive documentation for every anomaly. All 25 rows are auto-provisioned from published source authority with derived technique, threshold, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. Every anomaly also has a documentation block: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but NOT observed or collected. M04 and M11 also have operational channels. No standardized public FBI numeric score exists; presence is not proof of wrongdoing.",
-  research: "RESEARCH PLAN: W1-W12 — primary documents, procurement records, vendor case studies, trade-press triangulation, FOIA, explicit non-pursuit, live sensor onboarding, baseline statistics, key ceremony, stream transport, all-25 source-authority auto-provisioning and the workaround for blocked, moved or stale authority endpoints — plus the verification log (V01-V07) and its limits.",
+  indicators: "25 INDICATORS: the FBI-anchored counterintelligence indicator set with a live channel map, a lawful resolution matrix and comprehensive documentation for every anomaly. All 25 rows are auto-provisioned from published source authority with derived technique, threshold, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. Each row also carries a lawful path: Class A public feeds resolve 0 of the 25 (operational context only); 16 indicators need written operator authorization and stay NOT_DEPLOYED; 9 are UNRESOLVED by design; 7 carry aggregate records context. Every anomaly also has a documentation block: lawful coverage, plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but NOT observed or collected. M04 and M11 also have operational channels. No standardized public FBI numeric score exists; presence is not proof of wrongdoing.",
+  research: "RESEARCH PLAN: W1-W18 — primary documents, procurement records, vendor case studies, trade-press triangulation, FOIA and records, explicit non-pursuit, live sensor onboarding, baseline statistics, key ceremony, stream transport, auto-provisioning, endpoint workarounds, the public-surface sensor plane, the lawful resolution matrix, the records ledger, authorization-gated connectors, upgrade disposition and the gated-feed workaround — plus the verification log (V01-V08) and its limits.",
   coverage: "COVERAGE PROOF: every item from the request mapped to the place in this tab that handles it and the status found. An item is COVERED, BOUNDED, PARTIAL or explicitly withheld. Nothing is silently dropped.",
   evidence: "EVIDENCE AUDIT: the claim ladder, the claims withheld, the live-plane limits, the non-public lane, the marking rule, the UNRESOLVED list and the exact limits of this dossier. Evidence-audit mode exposes the audit trail; it does not grant privileged access.",
   sources: "SOURCES: FAA, ATL, City of Atlanta, Georgia EPD, vendor, trade press, FBI, DoD, ODNI, CISA, NIST, MITRE, FIPS 204, WHATWG SSE, OpenTelemetry and statute links used by this tab.",
@@ -63,6 +63,8 @@ state.atl = {
     authority_provisioning: null,
     tick_ms: 2000,
     source_health: { state: "PENDING", live_count: 0, total: 10, avg_latency_ms: null, slowest_ms: null, checked_at: null, rows: [] },
+    public_surface: { state: "PENDING", total: 7, fresh: 0, gated: 0, unavailable: 0, pending: 7, checked_at: null, statuses: {} },
+    public_feeds: null,
   },
 };
 
@@ -178,6 +180,18 @@ function atlRefreshIndicatorsPanel() {
       const detail = node.querySelector(`details[data-atl-doc="${code}"]`);
       if (detail) detail.open = true;
     }
+    node.dataset.rendered = "1";
+  });
+}
+
+function atlRefreshResearchPanel() {
+  const meta = state.atl.meta;
+  const node = $("atl-research");
+  if (!meta || !node || typeof atlResearchHtml !== "function" || state.atl.tab !== "research") return;
+  const html = atlResearchHtml(meta);
+  if (node.innerHTML === html) return;
+  atlKeepPlace(() => {
+    node.innerHTML = html;
     node.dataset.rendered = "1";
   });
 }
@@ -526,6 +540,7 @@ function atlSetTab(tab) {
   if (state.atl.meta) {
     atlRenderMetaPanels();
     if (next === "sensors") atlRenderSensors();
+    if (next === "research") atlRefreshResearchPanel();
   }
 }
 
@@ -553,6 +568,7 @@ function atlSensorReadingRows() {
     ["Public-source reachability", `${src.live_count ?? 0}/${src.total ?? 10} LIVE (${src.state ?? "PENDING"})`, "any source that fails raises a MEDIUM alert per check", src.state === "READY" ? "OK" : src.state === "PENDING" ? "PENDING" : "ALERT"],
     ["Source latency", src.avg_latency_ms == null ? "—" : `${src.avg_latency_ms} ms avg / ${src.slowest_ms ?? "—"} ms slowest`, "5,000 ms timeout per source; cached 60 s", src.state === "READY" ? "OK" : "PARTIAL"],
     ["Authority auto-provisioning", `${provisioned}/${channels.length} indicators · ${src.live_count ?? 0}/${src.total ?? 0} authority URLs answered${src.gated_count ? ` (${src.gated_count} access-gated)` : ""}`, "All 25 rows resolved from published source authority with derived data and a SHA-256 binding; 401/403 counts as answered and gated", src.state === "READY" ? "OK" : src.state === "PENDING" ? "PENDING" : "ALERT"],
+    ["Public-surface feeds", `${live.public_surface?.fresh ?? 0}/${live.public_surface?.total ?? 7} FRESH · ${live.public_surface?.gated ?? 0} ACCESS_GATED · ${live.public_surface?.unavailable ?? 0} UNAVAILABLE/DEGRADED`, "Seven public feeds polled keyless (cached 60 s); gated, missing or failed feeds show the true state and are never bypassed", live.public_surface?.state === "READY" ? "OK" : live.public_surface?.state === "PENDING" ? "PENDING" : "PARTIAL"],
     ["CISA KEV catalog", `v${cat.version ?? "—"} · ${cat.count ?? "—"} entries · released ${cat.released ?? "—"}`, "digest bound to the snapshot of record", "MEASURED"],
     ["Catalog digest", `<code>${esc(cat.digest ?? "—")}</code>`, "SHA-256 over the first 120 entries (id + dateAdded)", "MEASURED"],
     ["FEC round trip", `${chain.fec_family ?? "LDPC"} · injected ${chain.fec_injected ?? "—"} bits · corrected ${chain.fec_corrected ?? "—"} bits`, "same digest recovered; fail raises a HIGH alert", chain.fec_ok ? "OK" : "ALERT"],
@@ -568,6 +584,13 @@ function atlSensorsHtml(meta) {
   const channels = (meta.live_channels ?? []).map(atlLiveChannelRow);
   const measured = channels.filter((row) => row.measured);
   const provisioned = channels.filter((row) => row.provisioned);
+  const law = meta.lawful_coverage ?? null;
+  const liveStatuses = live.public_surface?.statuses ?? {};
+  const feedBase = live.public_feeds?.rows ?? law?.feeds ?? meta.public_feeds?.rows ?? [];
+  const feedRows = feedBase.map((row) => ({ ...row, status: liveStatuses[row.id] ?? row.status }));
+  const gatedRows = (law?.gated_feeds ?? []).map((row) => [`<b>${esc(row.name)}</b><br><small>${esc(row.id)}</small>`, esc(row.requires), atlLawfulBadge(row.status), esc(row.resolves), esc(row.note)]);
+  const classRows = (law?.classes ?? []).map((row) => [`<b>${esc(row.id)}</b>`, esc(row.name), atlLawfulBadge(row.state), esc(row.resolves), esc(row.limit)]);
+  const surface = live.public_surface ?? law?.public_surface ?? {};
   const src = live.source_health ?? {};
   const sourceRows = (src.rows ?? []).map((row) => [
     `<b>${esc(row.short ?? row.id)}</b>`,
@@ -597,7 +620,7 @@ function atlSensorsHtml(meta) {
     `${esc(row.reason)}${row.authority?.gated ? `<br><small>${esc(row.authority.gated)} authority URL(s) access-gated by publisher bot rule and counted as answered.</small>` : ""}`,
   ]);
   return `
-    <p class="atl-lead">The live plane is a real measurement system running in this server process. It measures the platform, public authority availability and catalogue integrity every ${esc(live.tick_ms)} ms, and proves each frame with a hash chain, an FEC round trip and a post-quantum signature. All 25 indicators are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 authority binding; ${measured.length} of ${channels.length} also have an operational measured channel (M04, M11). It does <b>not</b> observe ATL operational systems, personnel, tenants or the non-public lane, and it does not pretend to.</p>
+    <p class="atl-lead">The live plane is a real measurement system running in this server process. It measures the platform, public authority availability and catalogue integrity every ${esc(live.tick_ms)} ms, and proves each frame with a hash chain, an FEC round trip and a post-quantum signature. All 25 indicators are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 authority binding; ${measured.length} of ${channels.length} also have an operational measured channel (M04, M11). The public-surface plane tracks seven public feeds with honest states; no public feed resolves any of the 25 insider indicators, and six operator feeds are NOT_DEPLOYED. It does <b>not</b> observe ATL operational systems, personnel, tenants or the non-public lane, and it does not pretend to.</p>
     <div class="atl-chip-row">
       <span class="atl-v5-chip">TICK ${esc(live.tick_ms)} ms</span>
       <span class="atl-v5-chip">SSE PUSH + POLLING FALLBACK</span>
@@ -606,6 +629,7 @@ function atlSensorsHtml(meta) {
       <span class="atl-v5-chip">ML-DSA-65 (FIPS 204)</span>
       <span class="atl-v5-chip">LDPC(512,256) ROUND TRIP</span>
       <span class="atl-v5-chip">SHA-256 HASH CHAIN</span>
+      <span class="atl-v5-chip">PUBLIC SURFACE ${esc(String(surface.state ?? "PENDING"))} · ${esc(surface.fresh ?? 0)}/${esc(surface.total ?? 7)} FRESH</span>
       <span class="atl-v5-chip is-block">ATL SYSTEMS NOT OBSERVED</span>
       <span class="atl-v5-chip is-block">NON-PUBLIC LANE NOT_COLLECTED</span>
     </div>
@@ -617,7 +641,16 @@ function atlSensorsHtml(meta) {
     ${alertBlock}
     ${atlSubhead("Live channel map — all 25 indicators", `${provisioned.length} auto-provisioned from source authority · ${measured.length} operational channel(s)`)}
     ${atlTable(["CODE", "INDICATOR", "PROVISIONED", "CHANNEL", "SENSOR", "DERIVED DATA / BINDING", "THRESHOLD", "BASIS FOR THE STATE SHOWN"], channelRows, "atl-channel-table")}
+    ${atlSubhead("Lawful coverage classes A-E", "A public context · B records · C authorization · D TSA/FAA · E unresolved by design")}
+    ${law ? atlTable(["CLASS", "NAME", "STATE", "RESOLVES", "LIMIT"], classRows, "atl-class-table") : `<div class="chain-empty">Lawful coverage payload pending.</div>`}
+    ${atlSubhead("Public-surface feeds", `${surface.fresh ?? 0}/${surface.total ?? feedRows.length} fresh · ${surface.gated ?? 0} access-gated · ${surface.unavailable ?? 0} unavailable or degraded · checked ${esc(surface.checked_at ?? "pending")}`)}
+    ${feedRows.length ? atlTable(["FEED", "CLASS", "AUTH", "STATE", "READING", "LIMIT AND WORKAROUND"], feedRows.map((row) => [`<b>${esc(row.name)}</b><br><small>${esc(row.endpoint)}</small>`, `Class ${esc(row.class)}`, esc(row.auth ?? "-"), `${atlLawfulBadge(row.status)}${row.checked_at ? `<br><small>${esc(atlClock(row.checked_at))}</small>` : ""}`, esc(row.summary_text ?? "-"), `${esc(row.note ?? "")}${row.workaround ? `<br><small><b>Workaround:</b> ${esc(row.workaround)}</small>` : ""}`]), "atl-feed-table") : `<div class="chain-empty">The first public-surface check is pending.</div>`}
+    ${atlSubhead("Authorization-gated feeds", "NOT_DEPLOYED - authorization required")}
+    ${gatedRows.length ? atlTable(["FEED", "REQUIRES", "STATUS", "INDICATORS", "NOTE"], gatedRows, "atl-gated-table") : `<div class="chain-empty">Lawful coverage payload pending.</div>`}
     ${atlSubhead("Not collected — stated plainly", "no ATL operational or behavioral data")}
+    ${atlUl([
+      `Lawful coverage: public feeds resolve 0 of the 25 insider indicators; ${esc(law?.summary?.authorization_required ?? 16)} are authorization-gated NOT_DEPLOYED and ${esc(law?.summary?.unresolved_by_design ?? 9)} are UNRESOLVED by design. The records ledger is NOT_SUBMITTED. No admin protocol reverse engineering or unauthorized access is used.`,
+    ])}
     ${atlUl([
       "ATL operational systems: SACS, CCTV, AOC, SCADA, BHS, Plane Train, fuel systems and tenants are not read, not queried and not observed.",
       "Behavioral indicators: no personnel, badge, biometric, HR, email, travel or insider-threat data is collected or inferred. They are source-authority bound prompts only.",
@@ -648,11 +681,12 @@ function atlSetSource(mode) {
 
 function atlApplySummary(payload) {
   const live = state.atl.live;
-  for (const key of ["seq_today", "today", "report_date", "frames_captured", "alerts_today", "sse_clients", "measured_at", "chain_head", "chain_ok", "chain_verification", "authority_provisioning", "tick_ms"]) {
+  for (const key of ["seq_today", "today", "report_date", "frames_captured", "alerts_today", "sse_clients", "measured_at", "chain_head", "chain_ok", "chain_verification", "authority_provisioning", "public_surface", "tick_ms"]) {
     if (payload[key] !== undefined) live[key] = payload[key];
   }
   if (Array.isArray(payload.alert_events_today)) live.alert_events_today = payload.alert_events_today;
   if (payload.source_health) live.source_health = { ...live.source_health, ...payload.source_health };
+  if (payload.public_feeds) live.public_feeds = payload.public_feeds;
 }
 
 function atlApplySnapshot(payload) {
@@ -674,6 +708,7 @@ function atlApplySnapshot(payload) {
     state.atl.meta = { ...state.atl.meta, ...payload };
   }
   atlApplySummary(payload);
+  if (payload.public_feeds) state.atl.live.public_feeds = payload.public_feeds;
   if (Array.isArray(payload.frames) && payload.frames.length) {
     state.atl.frames = payload.frames.slice(-ATL_LIVE_MAX_ROWS);
     state.atl.lastFrame = state.atl.frames[state.atl.frames.length - 1];
@@ -689,6 +724,7 @@ function atlApplySnapshot(payload) {
   atlRenderTicker();
   atlRenderMetaPanels();
   atlRefreshIndicatorsPanel();
+  atlRefreshResearchPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -720,6 +756,7 @@ function atlPaintFrame(frame) {
   atlRenderMetrics();
   atlRenderTicker();
   atlRefreshIndicatorsPanel();
+  atlRefreshResearchPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -730,6 +767,7 @@ function atlFlushLive() {
   atlRenderMetrics();
   atlRenderTicker();
   atlRefreshIndicatorsPanel();
+  atlRefreshResearchPanel();
   if (state.atl.tab === "sensors") atlRenderSensors();
 }
 
@@ -1011,8 +1049,10 @@ function atlDownloadBatch() {
         source_health: live.source_health,
       },
       live_channels: meta.live_channels ?? [],
+      lawful_coverage: meta.lawful_coverage ?? null,
+      public_feeds: meta.public_feeds ?? null,
       frames,
-      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
+      disclaimer: "Measured: server process telemetry, public authority reachability, public-surface feed status, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Lawful coverage: public feeds resolve 0 of the 25 indicators (operational context only); 16 are authorization-gated NOT_DEPLOYED; 9 are unresolved by design; the records ledger is NOT_SUBMITTED; gated or missing public feeds show their true state. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
     });
     atlStatusMessage(`Downloaded batch of ${frames.length} live frames (${first} to ${last}).`);
   } catch (error) {
@@ -1046,8 +1086,10 @@ function atlExportBatch() {
       },
       live_channels: meta.live_channels ?? [],
       indicator_channels: meta.live_channels ?? [],
+      lawful_coverage: meta.lawful_coverage ?? null,
+      public_feeds: meta.public_feeds ?? null,
       frames,
-      disclaimer: "Measured: server process telemetry, public authority reachability, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
+      disclaimer: "Measured: server process telemetry, public authority reachability, public-surface feed status, CISA KEV state, FEC + ML-DSA-65 + SHA-256 chain. All 25 indicators are auto-provisioned from published source authority with derived data and a SHA-256 binding; M04 and M11 also have operational channels. Lawful coverage: public feeds resolve 0 of the 25 indicators (operational context only); 16 are authorization-gated NOT_DEPLOYED; 9 are unresolved by design; the records ledger is NOT_SUBMITTED; gated or missing public feeds show their true state. Each channel row carries comprehensive anomaly documentation (ATL accounting across all nine layers, candidate logs, role classes, behavior prompts, candidate admissible-evidence classes, time, location, methodology, defensive reverse engineering and a plain-language decode that is not decryption). ATL operational systems and behavioral data are NOT observed or collected.",
     });
     atlStatusMessage(`Exported the live window — ${frames.length} measured frames, ${live.seq_today} records today.`);
   } catch (error) {
@@ -1090,7 +1132,9 @@ function atlLiveLimitsHtml(meta) {
     ${atlUl([
       "Measured on this server every 2 s: process CPU, RSS, heap, uptime, event-loop lag; public authority reachability (all registry URLs in the live check, cached 60 s; HTTP 401/403 recorded as access-gated and answered); CISA KEV catalog version, count and digest; FEC round trip, ML-DSA-65 signature and SHA-256 chain link for every frame.",
       "Provisioned from source authority for all 25 indicators: published FBI/DoD/ODNI/CISA/NIST/MITRE sources, derived threshold, technique, metric, control and evidence, and a SHA-256 binding over the authority record. This checks the authority document, not ATL behavior.",
-      "Comprehensive anomaly documentation for all 25: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time window, location class, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but not observed or collected.",
+      "Comprehensive anomaly documentation for all 25: lawful resolution path, plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time window, location class, methodology and defensive reverse engineering, with a SHA-256 doc binding. ATL systems, logs, people and behavior are accounted for but not observed or collected.",
+      "Public-surface feeds: seven tracked (KATL METAR, FAA NAS status, ATL ArcGIS ATL_Airport, named utility layers, ATL monthly traffic page, raced public ADS-B with OpenSky fallback, LiveATC public page). Keyless feeds are polled and show FRESH, ACCESS_GATED, UNAVAILABLE or DEGRADED. Gated or missing pages are not bypassed and no reading is fabricated.",
+      "Lawful coverage: 0 of the 25 insider indicators are resolved by public feeds; 16 are authorization-gated and NOT_DEPLOYED; 9 are UNRESOLVED by design; 7 carry aggregate records context. Six operator feeds are NOT_DEPLOYED and the records ledger is NOT_SUBMITTED. No admin protocol reverse engineering or unauthorized access is used.",
       "Not observed: ATL operational systems (SACS, CCTV, AOC, SCADA, BHS, Plane Train, fuel, tenants).",
       "Not collected: personnel, badge, biometric, HR, email, travel or insider-threat data; device topology, camera coverage, alarm points, VLAN IDs, setpoints, TSA ASP contents.",
       "No NSA system, classified dataset or offensive tool is used or implied. The live plane uses public standards only: FIPS 204 ML-DSA, LDPC FEC, SHA-256, server-sent events, OpenTelemetry-style metrics.",
@@ -1101,7 +1145,8 @@ const ATL_ANOM_DOC_HTML = new Map();
 
 function atlAnomalyDocHtml(doc) {
   if (!doc) return "";
-  if (ATL_ANOM_DOC_HTML.has(doc.code)) return ATL_ANOM_DOC_HTML.get(doc.code);
+  const docKey = `${doc.code}|${doc.lawful_coverage?.state ?? ""}`;
+  if (ATL_ANOM_DOC_HTML.has(docKey)) return ATL_ANOM_DOC_HTML.get(docKey);
   const acct = doc.atl_accounting ?? {};
   const rev = doc.reverse_engineering ?? {};
   const plain = doc.plain_language ?? {};
@@ -1111,6 +1156,7 @@ function atlAnomalyDocHtml(doc) {
   const evidenceRows = (doc.admissible_evidence ?? []).map((row) => [`<b>${esc(row.item)}</b>`, esc(row.basis), esc((row.source_ids ?? []).join(", ")), atlGradeBadge("CANDIDATE — NOT COLLECTED")]);
   const sourceRows = (doc.sources ?? []).map((row) => [`<b>${esc(row.short)}</b>`, esc(row.title), atlGradeBadge(row.grade), `<a href="${esc(row.url)}" target="_blank" rel="noopener">open</a>`]);
   const html = `<div class="atl-anom-doc-body" data-atl-anom="${esc(doc.code)}">
+    ${doc.lawful_coverage ? atlLawfulCoverageHtml(doc.lawful_coverage) : ""}
     <div class="atl-callout"><b>DOCUMENTATION STATE:</b> ${esc(doc.documentation_state ?? "")} &middot; doc binding <code>${esc(doc.doc_binding_short ?? "—")}</code></div>
     ${atlSubhead("Plain-language decode — not decryption", plain.status ?? "")}
     <p class="atl-lead">${esc(plain.plaintext ?? "")}</p>
@@ -1158,7 +1204,7 @@ function atlAnomalyDocHtml(doc) {
     ${atlTable(["SOURCE", "TITLE", "GRADE", "LINK"], sourceRows, "atl-sources-table")}
     <p class="dossier-foot">${esc(doc.limits ?? "")}</p>
   </div>`;
-  ATL_ANOM_DOC_HTML.set(doc.code, html);
+  ATL_ANOM_DOC_HTML.set(docKey, html);
   return html;
 }
 
@@ -1176,13 +1222,33 @@ function atlDossierHtml(payload) {
     esc(row.check),
     row.pass ? `<span class="badge is-clear">PASS</span>` : `<span class="badge is-overdue">BLOCKED</span>`,
   ]);
-  const indicatorRows = (payload.indicator_rows ?? []).map((row) => [
-    `<b>${esc(row.code)}</b><br><small>${esc(row.category)}</small>`,
-    `<b>${esc(row.name)}</b><br><small>${esc(row.basis)}</small>`,
-    `<b>${esc(row.channel)}</b><br><small>${row.measured ? "OPERATIONAL + PROVISIONED" : "PROVISIONED FROM SOURCE AUTHORITY"}${row.authority?.binding_short ? ` &middot; binding <code>${esc(row.authority.binding_short)}</code>` : ""}</small>`,
-    atlStateBadge(row.state),
-    `${esc(row.observation)}<br><small>Threshold: ${esc(row.threshold)}${row.derived?.technique ? ` &middot; Technique: ${esc(row.derived.technique)}` : ""}${row.derived?.metric ? ` &middot; Metric: ${esc(row.derived.metric)}` : ""} &middot; Control: ${esc(row.control)}</small>`,
-  ]);
+  const indicatorRows = (payload.indicator_rows ?? []).map((row) => {
+    const cov = row.lawful_coverage ?? row.documentation?.lawful_coverage;
+    return [
+      `<b>${esc(row.code)}</b><br><small>${esc(row.category)}</small>`,
+      `<b>${esc(row.name)}</b><br><small>${esc(row.basis)}</small>`,
+      `<b>${esc(row.channel)}</b><br><small>${row.measured ? "OPERATIONAL + PROVISIONED" : "PROVISIONED FROM SOURCE AUTHORITY"}${row.authority?.binding_short ? ` &middot; binding <code>${esc(row.authority.binding_short)}</code>` : ""}</small>`,
+      atlStateBadge(row.state),
+      `${esc(row.observation)}<br><small>Threshold: ${esc(row.threshold)}${row.derived?.technique ? ` &middot; Technique: ${esc(row.derived.technique)}` : ""}${row.derived?.metric ? ` &middot; Metric: ${esc(row.derived.metric)}` : ""} &middot; Control: ${esc(row.control)}</small>`,
+      cov ? `<b>Class ${esc(cov.class)}</b><br>${atlLawfulBadge(cov.state)}<br><small>${esc(cov.resolves_via ?? "-")}</small>` : "-",
+    ];
+  });
+  const lawfulRows = (payload.indicator_rows ?? []).map((row) => {
+    const cov = row.lawful_coverage ?? row.documentation?.lawful_coverage;
+    if (!cov) return null;
+    const detail = [
+      cov.gated?.length ? `Gated: ${esc(cov.gated.join(", "))}` : "",
+      cov.records ? `Records: ${esc(cov.records)}` : "",
+      cov.unresolved ? `Unresolved: ${esc(cov.unresolved)}` : "",
+    ].filter(Boolean).join("<br>") || "-";
+    return [
+      `<b>${esc(row.code)}</b>`,
+      `Class <b>${esc(cov.class)}</b>${(cov.secondary ?? []).length ? ` + ${esc(cov.secondary.join(","))}` : ""}`,
+      atlLawfulBadge(cov.state),
+      esc(cov.resolves_via ?? "-"),
+      detail,
+    ];
+  }).filter(Boolean);
   const alertRows = (frame.alerts ?? []).map((row) => [`<b>${esc(row.channel)}</b>`, esc(row.severity), esc(row.detail), `${esc(row.value)} vs ${esc(row.threshold)}`]);
   const verificationRows = (payload.verification ?? []).map((row) => [`<b>${esc(row.id)}</b>`, esc(row.claim), esc(row.result), atlGradeBadge(row.grade)]);
   const sourceRows = (payload.sources ?? []).map((source) => [`<b>${esc(source.short)}</b>`, esc(source.title), atlGradeBadge(source.grade), `<a href="${esc(source.url)}" target="_blank" rel="noopener">open</a>`]);
@@ -1242,8 +1308,10 @@ function atlDossierHtml(payload) {
 
     <section class="atl-dossier-section">
       <h4 id="atl-sec-3">3. All 25 FBI-anchored espionage indicators — live channel map and comprehensive documentation</h4>
-      <p class="dossier-p">Every dossier applies all 25 qualitative prompts. On this tick, <b>${esc(sweep.code)}</b> was swept and shows ${atlStateBadge(m.state)}. All 25 rows are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 binding; each authority URL is live-checked. M04 (public-source authority integrity) and M11 (audit-chain integrity) also have operational measured channels. No ATL operational or behavioral data is collected. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>
-      ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "STATE ON THIS FRAME", "OBSERVATION, THRESHOLD AND CONTROL"], indicatorRows, "atl-indicator-table")}
+      <p class="dossier-p">Every dossier applies all 25 qualitative prompts. On this tick, <b>${esc(sweep.code)}</b> was swept and shows ${atlStateBadge(m.state)}. All 25 rows are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 binding; each authority URL is live-checked. Each row also carries a lawful resolution path: public feeds resolve 0 of the 25; 16 are authorization-gated NOT_DEPLOYED; 9 are UNRESOLVED by design. M04 (public-source authority integrity) and M11 (audit-chain integrity) also have operational measured channels. No ATL operational or behavioral data is collected. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>
+      ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "STATE ON THIS FRAME", "OBSERVATION, THRESHOLD AND CONTROL", "LAWFUL COVERAGE"], indicatorRows, "atl-indicator-table")}
+      ${atlSubhead("Lawful resolution path — all 25", "0 resolved by public feeds · 16 authorization-gated · 9 unresolved by design")}
+      ${atlTable(["CODE", "CLASS", "STATE", "LAWFUL PATH", "GATED / RECORDS / UNRESOLVED"], lawfulRows, "atl-coverage-table")}
       ${atlSubhead("Comprehensive anomaly documentation — all 25", "ATL systems, logs, people and behavior accounted for; not observed or collected")}
       <div class="atl-anom-docs">${(payload.indicator_rows ?? []).map((row) => (row.documentation ? `<details class="atl-anom-detail" data-atl-doc="${esc(row.code)}"><summary><b>${esc(row.code)}</b> ${esc(row.name)} <small>&middot; ${esc(row.documentation.fbi_metric ?? "—")} &middot; ${esc(row.category)}</small></summary>${atlAnomalyDocHtml(row.documentation)}</details>` : "")).join("")}</div>
       <p class="dossier-foot">No public FBI document publishes a standardized numeric real-time scoring system. Channel states describe the sensor, not a person. Plain-language decode is not decryption; admissible evidence is a candidate class only; ATL systems, logs, people and behavior are not collected.</p>

@@ -33,6 +33,44 @@ function atlSubhead(title, note = "") {
   return `<h4 class="atl-subhead">${esc(title)}${note ? ` <small>${esc(note)}</small>` : ""}</h4>`;
 }
 
+const ATL_CLASS_LABELS = {
+  A: "Public feeds - operational context only",
+  B: "Georgia Open Records Act - aggregate records",
+  C: "Operator authorization required - NOT_DEPLOYED",
+  D: "TSA / FAA coordination - NOT_DEPLOYED",
+  E: "Unresolved by design - no sensor plane",
+};
+
+function atlLawfulBadge(value) {
+  const text = String(value ?? "PENDING");
+  const cls = /^(FRESH|READY|DEPLOYED|BUILDABLE_TODAY)$/.test(text)
+    ? "is-clear"
+    : /^(ACCESS_GATED|DEGRADED|PENDING|PARTIAL)$/.test(text)
+      ? "is-open"
+      : /^(UNAVAILABLE|UNREACHABLE|NOT_FOUND|NOT_DEPLOYED.*|NOT_DEPLOYED|NOT_SUBMITTED|UNRESOLVED.*)$/.test(text)
+        ? "is-overdue"
+        : "is-class";
+  return `<span class="badge ${cls}">${esc(text.replaceAll("_", " "))}</span>`;
+}
+
+function atlLawfulCoverageHtml(law) {
+  if (!law) return "";
+  const cls = ATL_CLASS_LABELS[law.class] ?? "Unclassified";
+  const rows = [
+    ["Class", `<b>${esc(law.class)}</b> - ${esc(cls)}${(law.secondary ?? []).length ? ` <small>+ aggregate records path: ${esc(law.secondary.join(", "))}</small>` : ""}`],
+    ["State", atlLawfulBadge(law.state)],
+    ["Resolves via", esc(law.resolves_via ?? "-")],
+    ["Gated operator feeds", (law.gated ?? []).length ? law.gated.map((id) => `<code>${esc(id)}</code>`).join(" &middot; ") : "None"],
+    ["Records path", esc(law.records ?? "None")],
+    ["Public context", esc(law.public_context ?? "None")],
+    ["Unresolved", esc(law.unresolved ?? "None")],
+    ["Action", esc(law.action ?? "-")],
+  ];
+  return `${atlSubhead("Lawful resolution path", `class ${law.class} - ${String(law.state ?? "").replaceAll("_", " ")}`)}
+    ${atlTable(["FIELD", "VALUE"], rows, "atl-dossier-kv")}
+    <p class="dossier-foot">Public feeds give operational context only. Class C feeds stay NOT_DEPLOYED until written authorization exists. Class E is UNRESOLVED by design. No admin protocol reverse engineering or unauthorized access is used.</p>`;
+}
+
 function atlArchitectureHtml(meta) {
   const arch = meta.architecture;
   const layerCards = arch.layers.map((layer) => `
@@ -176,7 +214,7 @@ function atlEspionageHtml(meta) {
   ]);
   return `
     <p class="atl-lead">${esc(es.indicator_note)}</p>
-    <div class="atl-callout"><b>DEFENSIVE LENS ONLY.</b> Espionage context here is counterintelligence detection, correlation and control at component-class level. It does not collect non-public data, does not list target priorities and does not give exploitation steps. The request's <b>10,000%</b> expansion is delivered as an enumerated engineering upgrade — measured live channels, 2 s signed frames, 25 indicators × 9 layers, live channel map, real alert rules, live dossier gate and research items W7-W10 — not as a claim of 10,000 times more information.</div>
+    <div class="atl-callout"><b>DEFENSIVE LENS ONLY.</b> Espionage context here is counterintelligence detection, correlation and control at component-class level. It does not collect non-public data, does not list target priorities and does not give exploitation steps. The request's <b>10,000%</b> expansion is delivered as an enumerated engineering upgrade — measured live channels, 2 s signed frames, 25 indicators × 9 layers, live channel map, real alert rules, live dossier gate, lawful coverage paths and research items W7-W18 — not as a claim of 10,000 times more information.</div>
     ${atlSubhead("What an adversary is assumed to already know", "public baseline")}
     ${atlUl(tm.assume_known)}
     ${atlSubhead("What controls must deny", "non-public lanes")}
@@ -221,38 +259,123 @@ function atlIndicatorsHtml(meta) {
     <p class="atl-lead">${esc(meta.indicator_note)}</p>
     <div class="atl-callout"><b>LIVE CHANNEL MAP:</b> all ${provisioned.length} of ${channelList.length} indicators are auto-provisioned from published source authority with derived threshold, technique, metric, control, evidence and a SHA-256 authority binding; each authority URL is live-checked. ${measured.map((row) => `<b>${esc(row.code)}</b> ${esc(row.channel)}`).join(" and ") || "No operational channel"} also have operational measured channels on this sensor plane every 2 s. A source-authority channel measures document reachability and binding, not ATL behavior.</div>
     ${atlTable(["CODE", "INDICATOR AND FBI BASIS", "LIVE CHANNEL", "ATL COMPONENT-CLASS CONTEXT", "DERIVED DATA AND BINDING", "THRESHOLD AND CONTROL", "SOURCES"], rows, "atl-indicator-table")}
+    ${atlSubhead("Lawful resolution matrix - all 25", "public context, records, authorization, unresolved by design")}
+    <p class="atl-lead">Each of the 25 indicators is mapped to the lawful path that would resolve it, if any. Public feeds resolve <b>0 of the 25</b> insider indicators; they give operational context only. Seven indicators also have an aggregate records path. Sixteen need a written scoped operator feed and stay <b>NOT_DEPLOYED</b>. Nine are <b>UNRESOLVED by design</b> because no sensor plane can lawfully observe them. No admin protocol reverse engineering, credential reuse or access-control bypass is used.</p>
+    ${atlTable(["CODE", "INDICATOR", "CLASS", "LAWFUL STATE", "RESOLVES VIA", "CONTEXT / RECORDS / UNRESOLVED", "ACTION"], meta.indicators.map((ind) => {
+      const cov = channels[ind.code]?.lawful_coverage ?? meta.lawful_coverage?.indicator_coverage?.[ind.code];
+      if (!cov) return [`<b>${esc(ind.code)}</b>`, esc(ind.name), "-", atlLawfulBadge("PENDING"), "-", "-", "-"];
+      const detail = [
+        cov.gated?.length ? `<b>Gated:</b> ${esc(cov.gated.join(", "))}` : "",
+        cov.records ? `<b>Records:</b> ${esc(cov.records)}` : "",
+        cov.unresolved ? `<b>Unresolved:</b> ${esc(cov.unresolved)}` : "",
+        cov.public_context ? `<b>Context:</b> ${esc(cov.public_context)}` : "",
+      ].filter(Boolean).join("<br>");
+      return [
+        `<b>${esc(ind.code)}</b>`,
+        esc(ind.name),
+        `Class <b>${esc(cov.class)}</b>${(cov.secondary ?? []).length ? `<br><small>+ ${esc(cov.secondary.join(", "))} aggregate records</small>` : ""}`,
+        atlLawfulBadge(cov.state),
+        esc(cov.resolves_via ?? "-"),
+        detail || "-",
+        esc(cov.action ?? "-"),
+      ];
+    }), "atl-coverage-table")}
     ${atlSubhead("Comprehensive anomaly documentation — all 25", "ATL systems, logs, people and behavior accounted for; not observed or collected")}
     <div class="atl-anom-docs">
       ${meta.indicators.map((ind) => {
         const doc = channels[ind.code]?.documentation ?? (meta.anomaly_documentation ?? []).find((row) => row.code === ind.code);
         if (!doc) return "";
-        return `<details class="atl-anom-detail" data-atl-doc="${esc(ind.code)}"><summary><b>${esc(ind.code)}</b> ${esc(ind.name)} <small>&middot; ${esc(doc.fbi_metric ?? ind.metric ?? "—")} &middot; ${esc(ind.category)}</small></summary>${atlAnomalyDocHtml(doc)}</details>`;
+        return `<details class="atl-anom-detail" data-atl-doc="${esc(ind.code)}"><summary><b>${esc(ind.code)}</b> ${esc(ind.name)} <small>&middot; class ${esc(doc.lawful_coverage?.class ?? "-")} &middot; ${esc(String(doc.lawful_coverage?.state ?? "").replaceAll("_", " "))} &middot; ${esc(doc.fbi_metric ?? ind.metric ?? "—")} &middot; ${esc(ind.category)}</small></summary>${atlAnomalyDocHtml(doc)}</details>`;
       }).join("")}
     </div>
-    <p class="atl-foot">Every dossier applies all 25 rows. All 25 carry a source-authority channel and binding; on a live frame the swept indicator also carries its current reachability state. M04 and M11 add an operational measured channel. Each anomaly also carries comprehensive documentation: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering. ATL systems, logs, people and behavior are accounted for but NOT observed or collected, and no evidence is collected here. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
+    <p class="atl-foot">Every dossier applies all 25 rows. All 25 carry a source-authority channel and binding and a lawful resolution path; on a live frame the swept indicator also carries its current reachability state. M04 and M11 add an operational measured channel. Each anomaly also carries comprehensive documentation: plain-language decode of the published FBI wording (not decryption; no ciphertext exists), ATL accounting across all nine layers L0-L8, candidate log sources, role classes, behavioral prompts, candidate admissible-evidence classes, time, location, methodology and defensive reverse engineering. ATL systems, logs, people and behavior are accounted for but NOT observed or collected, and no evidence is collected here. Absence of an indicator is not proof of anything, and presence is not proof of wrongdoing.</p>`;
 }
 
 function atlResearchHtml(meta) {
-  const cards = meta.research_plan.map((item) => `<article class="atl-research-card"><span class="mono-label">${esc(item.id)}</span><h4>${esc(item.title)}</h4><p>${esc(item.body)}</p></article>`).join("");
-  const vrows = meta.verification_log.map((row) => [
+  const cards = (meta.research_plan ?? []).map((item) => `<article class="atl-research-card"><span class="mono-label">${esc(item.id)}</span><h4>${esc(item.title)}</h4><p>${esc(item.body)}</p></article>`).join("");
+  const vrows = (meta.verification_log ?? []).map((row) => [
     `<b>${esc(row.id)}</b>`,
     esc(row.claim),
     esc(row.result),
     atlGradeBadge(row.grade),
     atlSourceLinks(row.sources),
   ]);
+  const law = meta.lawful_coverage ?? null;
+  const liveStatuses = state.atl?.live?.public_surface?.statuses ?? {};
+  const liveChecked = state.atl?.live?.public_surface?.checked_at ?? law?.public_surface?.checked_at ?? null;
+  const feeds = (law?.feeds ?? meta.public_feeds?.rows ?? []).map((row) => ({ ...row, status: liveStatuses[row.id] ?? row.status }));
+  const classRows = (law?.classes ?? []).map((row) => [`<b>${esc(row.id)}</b>`, esc(row.name), esc(row.path), atlLawfulBadge(row.state), esc(row.resolves), esc(row.limit)]);
+  const feedRows = feeds.map((row) => [
+    `<b>${esc(row.name)}</b><br><small><a href="${esc(row.endpoint_url ?? "#")}" target="_blank" rel="noopener">${esc(row.endpoint)}</a></small>`,
+    `Class ${esc(row.class)}`,
+    esc(row.auth ?? "-"),
+    esc(row.cadence ?? "-"),
+    esc(row.confidence ?? "-"),
+    `${atlLawfulBadge(row.status)}${row.checked_at ? `<br><small>${esc(atlClock(row.checked_at))}</small>` : ""}`,
+    `${esc(row.summary_text ?? "")}${row.workaround ? `<br><small><b>Workaround:</b> ${esc(row.workaround)}</small>` : ""}${row.note ? `<br><small>${esc(row.note)}</small>` : ""}`,
+  ]);
+  const gatedRows = (law?.gated_feeds ?? []).map((row) => [`<b>${esc(row.name)}</b><br><small>${esc(row.id)}</small>`, esc(row.requires), atlLawfulBadge(row.status), esc(row.resolves), esc(row.note)]);
+  const cov = law?.indicator_coverage ?? {};
+  const covRows = (meta.indicators ?? []).map((ind) => {
+    const row = cov[ind.code];
+    if (!row) return null;
+    return [
+      `<b>${esc(ind.code)}</b>`,
+      esc(ind.name),
+      `Class <b>${esc(row.class)}</b>${(row.secondary ?? []).length ? ` + ${esc(row.secondary.join(", "))}` : ""}`,
+      atlLawfulBadge(row.state),
+      esc(row.resolves_via),
+      esc(row.action),
+    ];
+  }).filter(Boolean);
+  const ledger = law?.ledger ?? null;
+  const ledgerRows = (ledger?.items ?? []).map((item) => [`<b>${esc(item.id)}</b>`, esc(item.target), atlLawfulBadge(item.status), esc(item.submitted ?? "-"), esc(item.due ?? "-"), esc(item.response ?? "-"), esc(item.redaction_finding ?? "-")]);
+  const contactItems = (ledger?.contacts ?? []).map((row) => `${row.label}: ${row.value}${row.verified ? "" : " (not verified by this build)"}`);
+  const eventRows = (law?.events ?? []).map((row) => [`<b>${esc(row.id)}</b>`, `<b>${esc(row.title)}</b>`, esc(row.context), esc(row.detected_by), esc(row.limit)]);
+  const upgradeRows = (law?.upgrade ?? []).map(([item, disp]) => [esc(item), esc(disp)]);
+  const actions = law?.actions ?? [];
+  const sum = law?.summary ?? {};
+  const publicBlock = law ? `
+    ${atlSubhead("Scope statement - lawful coverage", "read first")}
+    <p class="atl-lead">${esc(law.scope)}</p>
+    <p class="atl-foot">${esc(law.note)}</p>
+    <div class="atl-callout"><b>LAWFUL COVERAGE SUMMARY:</b> ${esc(sum.indicators ?? 25)} indicators &middot; resolved by public feeds: <b>${esc(sum.class_a_resolved ?? 0)}</b> &middot; aggregate records context: ${esc(sum.records_context ?? 7)} &middot; authorization-gated (NOT_DEPLOYED): <b>${esc(sum.authorization_required ?? 16)}</b> &middot; unresolved by design: <b>${esc(sum.unresolved_by_design ?? 9)}</b> &middot; gated feeds deployed: ${esc(sum.gated_deployed ?? 0)} of ${esc(sum.gated_feeds ?? 6)} &middot; records submitted: ${esc(sum.records_submitted ?? 0)} of ${esc(sum.records_total ?? 5)} &middot; ATL systems observed: <b>false</b>.</div>
+    ${atlSubhead("Coverage classes A-E", "what each lawful path can and cannot resolve")}
+    ${atlTable(["CLASS", "NAME", "PATH", "STATE", "RESOLVES", "LIMIT"], classRows, "atl-class-table")}
+    ${atlSubhead("Public-surface sensor plane", `7 tracked feeds &middot; checked ${esc(liveChecked ?? "pending")}`)}
+    ${atlTable(["FEED", "CLASS", "AUTH", "CADENCE", "CONFIDENCE", "STATE", "READING, LIMIT AND WORKAROUND"], feedRows, "atl-feed-table")}
+    <p class="atl-foot">Keyless feeds are polled for real. ACCESS_GATED, UNAVAILABLE and DEGRADED are true states, not errors to hide. A gated or missing page is never bypassed and no reading is fabricated.</p>
+    ${atlSubhead("Authorization-gated operator feeds", "NOT_DEPLOYED - authorization required")}
+    ${atlTable(["FEED", "REQUIRES", "STATUS", "INDICATORS", "NOTE"], gatedRows, "atl-gated-table")}
+    ${atlSubhead("Resolution matrix - all 25 indicators", "0 resolved by public feeds &middot; 16 authorization-gated &middot; 9 unresolved by design")}
+    ${atlTable(["CODE", "INDICATOR", "CLASS", "STATE", "LAWFUL PATH", "ACTION"], covRows, "atl-coverage-table")}
+    ${atlSubhead("Georgia Open Records ledger", ledger?.status ?? "NOT_SUBMITTED")}
+    <p class="atl-lead">${esc(ledger?.act ?? "")}</p>
+    <p class="atl-lead">${esc(ledger?.note ?? "")}</p>
+    ${contactItems.length ? atlUl(contactItems) : ""}
+    ${atlTable(["ITEM", "TARGET", "STATUS", "SUBMITTED", "DUE", "RESPONSE", "REDACTION FINDING"], ledgerRows, "atl-ledger-table")}
+    ${atlSubhead("Context events the public surface can observe", "prompt-supplied [L] - not re-verified in this build")}
+    ${atlTable(["ID", "EVENT", "CONTEXT", "DETECTED BY", "LIMIT"], eventRows, "atl-event-table")}
+    ${atlSubhead("Upgrade stack disposition", "what is deployed and what is not")}
+    ${atlTable(["ITEM", "DISPOSITION"], upgradeRows, "atl-upgrade-table")}
+    ${atlSubhead("Action list - all 25 indicators", "lawful path only")}
+    <ol class="atl-action-list">${actions.map((item) => `<li>${esc(String(item).replace(/^\d+\.\s*/, ""))}</li>`).join("")}</ol>` : `<div class="atl-callout"><b>LAWFUL COVERAGE:</b> the lawful coverage payload is pending.</div>`;
   return `
-    <p class="atl-lead">Post-doctorate research plan and workarounds to close the open gaps. Public sources only; no device-level detail is pursued and the redaction of a FOIA response is itself a finding.</p>
+    <p class="atl-lead">Post-doctorate research plan and workarounds to close the open gaps. Public sources and lawful paths only; no device-level detail is pursued, no admin protocol is reverse engineered, and the redaction of a records response is itself a finding.</p>
+    ${publicBlock}
+    ${atlSubhead("Research cards W1-W18", "primary documents, lawful paths and workarounds")}
     <div class="atl-research-grid">${cards}</div>
-    ${atlSubhead("Build-time verification log", "what the evidence audit actually checked on 23 Dec 2026")}
+    ${atlSubhead("Build-time verification log", "what the build and live probes actually checked")}
     ${atlTable(["ID", "CLAIM", "RESULT OF LIVE CHECK", "GRADE", "SOURCES"], vrows, "atl-verification-table")}
     ${atlSubhead("Limits of this research plan")}
     ${atlUl([
       "A true 1:1 inventory of every ATL entity is not publicly disclosable and is not claimed.",
-      "Items marked PROMPT-SUPPLIED were not re-checked in this build; they stay graded [L] until W1-W5 close them.",
-      "Device-level completeness is UNRESOLVED by design and cannot be proven from open sources.",
-      "This tab contacts only the public authority URLs in the source registry for reachability checks (GET, range 0-1023, 5 s timeout, cached 60 s). HTTP 401/403 is recorded as access-gated and counted as answered; all other failures raise a real alert. No ATL, TSA, FAA, vendor or tenant system is contacted, and no credentials are sent.",
-      "W7-W10 cover live sensor onboarding, baseline statistics, key ceremony and stream transport. A public-source failure raises a real alert; a slow public site is not evidence of an intrusion.",
+      "Items marked PROMPT-SUPPLIED were not re-checked in this build; they stay graded [L] until W1-W5 or the records ledger close them.",
+      "Device-level completeness is UNRESOLVED by design and cannot be proven from open sources. Class E items are not collected.",
+      "Public-surface feeds resolve 0 of the 25 insider indicators; they give operational context only. Class C operator feeds stay NOT_DEPLOYED until written authorization exists.",
+      "This tab contacts public authority URLs and the public-surface feeds listed above only (GET, cached 60 s, 6 s timeout; authority URLs use range 0-1023 and 5 s). HTTP 401/403 is recorded as access-gated and not bypassed. No ATL, TSA, FAA, vendor or tenant system is contacted, and no credentials are sent or reused.",
+      "W7-W18 cover live sensor onboarding, baseline statistics, key ceremony, stream transport, auto-provisioning, endpoint workarounds, public-surface feeds, the resolution matrix, the records ledger, authorization-gated connectors, upgrade disposition and the gated-feed workaround. A public-source failure raises a real alert; a slow public site is not evidence of an intrusion.",
+      "REA is limited to code we own (this dashboard) to audit provenance and catch fabrication. It is never pointed at ATL endpoints, and no admin protocol workaround is used.",
     ])}`;
 }
 
